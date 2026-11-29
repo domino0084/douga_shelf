@@ -1,5 +1,11 @@
 # DougaShelf（ドウガシェルフ）
 
+## サービスURL
+
+https://douga-shelf.onrender.com
+
+※ 無料プランで公開しているため、しばらくアクセスがないと停止します。最初の表示に1分ほどかかることがあります。
+
 ## 画面遷移図
 
 Figma：https://www.figma.com/design/KoiwsinAEo9GlJgQAtMqsm/%E7%94%BB%E9%9D%A2%E9%81%B7%E7%A7%BB%E5%9B%B3%E4%BD%9C%E6%88%90%E3%83%AF%E3%83%BC%E3%82%AF?node-id=0-1&t=720CE5PA6dqCzkEZ-1

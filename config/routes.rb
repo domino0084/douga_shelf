@@ -2,6 +2,7 @@ Rails.application.routes.draw do
   resource :session, only: %i[new create destroy]
   resources :videos, only: %i[index]
   resources :users, only: %i[new create]
+  resource :account, only: %i[edit update]
   # resources :passwords, param: :token  # パスワードリセットはMVP後に有効化
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

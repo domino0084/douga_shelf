@@ -1,0 +1,27 @@
+<h1>アカウント設定</h1>
+<%= tag.div(flash[:notice], style: "color:green") if flash[:notice] %>
+
+<% if @user.errors.any? %>
+  <div style="color:red">
+    <ul>
+      <% @user.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<h2>メールアドレスの変更</h2>
+<%= form_with model: @user, url: account_path, method: :patch do |form| %>
+  <div>
+    <%= form.label :email_address, "メールアドレス" %><br>
+    <%= form.email_field :email_address, required: true, autocomplete: "email" %>
+  </div>
+  <div>
+    <%= label_tag :current_password, "現在のパスワード" %><br>
+    <%= password_field_tag :current_password, nil, required: true, autocomplete: "current-password", maxlength: 72 %>
+  </div>
+  <div>
+    <%= form.submit "変更する" %>
+  </div>
+<% end %>

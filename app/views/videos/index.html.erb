@@ -1,3 +1,25 @@
 <h1>動画一覧</h1>
-<%= tag.div(flash[:notice], style: "color:green") if flash[:notice] %>
-<p>動画一覧は準備中です（#15 で作成）。</p>
+
+<% if notice %>
+  <p style="color: green"><%= notice %></p>
+<% end %>
+
+<% if @videos.empty? %>
+  <p>まだ動画が登録されていません</p>
+<% else %>
+  <ul>
+    <% @videos.each do |video| %>
+      <li id="<%= dom_id(video) %>">
+        <% if video.thumbnail_url.present? %>
+          <%= image_tag video.thumbnail_url, alt: video.title, width: 160, loading: "lazy" %>
+        <% else %>
+          <span>No Image</span>
+        <% end %>
+        <div><%= video.title %></div>
+        <div><%= video.channel_name %></div>
+        <div>カテゴリ：<%= video.category&.name || "未分類" %></div>
+        <div>登録日：<%= video.created_at.strftime("%Y/%m/%d") %></div>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

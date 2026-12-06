@@ -1,3 +1,4 @@
 <h1>動画一覧</h1>
+<%= tag.div(flash[:notice], style: "color:green") if flash[:notice] %>
 <p>動画一覧は準備中です（#15 で作成）。</p>
 <%= button_to "ログアウト", session_path, method: :delete %>

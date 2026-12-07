@@ -4,8 +4,22 @@
   <p style="color: green"><%= notice %></p>
 <% end %>
 
+<%= form_with model: @video, url: videos_path do |f| %>
+  <% if @video.errors.any? %>
+    <ul style="color: red">
+      <% @video.errors.each do |error| %>
+        <li><%= error.message %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <%= f.label :url, "YouTube の URL" %>
+  <%= f.url_field :url, required: true, placeholder: "https://www.youtube.com/watch?v=...", size: 50 %>
+  <%= f.submit "登録する" %>
+<% end %>
+
 <% if @videos.empty? %>
-  <p>まだ動画が登録されていません</p>
+  <p>まだ動画が登録されていません。上のフォームから YouTube の URL を登録してください。</p>
 <% else %>
   <ul>
     <% @videos.each do |video| %>

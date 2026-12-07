@@ -50,9 +50,66 @@ RSpec.describe "Videos", type: :request do
       end
 
       it "カテゴリがなければ未分類、サムネイルがなければ No Image と表示する" do
-        create(:video, user: user, category: nil, thumbnail_url: nil)
+        # 登録時はサムネイルが自動で入るので、登録後に空にする
+        create(:video, user: user, category: nil).update!(thumbnail_url: nil)
         get videos_path
         expect(response.body).to include("カテゴリ：未分類", "No Image")
+      end
+    end
+  end
+
+  describe "POST /videos" do
+    let(:url) { "https://youtu.be/jOorxsNGCro?si=abcdef" }
+
+    def post_video(url, extra_params = {})
+      post videos_path, params: { video: { url: url }.merge(extra_params) }
+    end
+
+    context "ログインしていない場合" do
+      it "登録せずにログイン画面にリダイレクトする" do
+        expect { post_video(url) }.not_to change(Video, :count)
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    context "ログイン中の場合" do
+      before { log_in(user) }
+
+      it "URL を貼って登録すると一覧に表示される（完了条件）" do
+        expect { post_video(url) }.to change(user.videos, :count).by(1)
+        expect(response).to redirect_to(videos_path)
+        follow_redirect!
+        expect(response.body).to include("動画を登録しました", url)
+      end
+
+      it "URL が空なら登録せずにエラーを表示する" do
+        expect { post_video("") }.not_to change(Video, :count)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("URL を入力してください")
+      end
+
+      it "YouTube の動画 URL でなければ登録せずに、入力した URL を残してエラーを表示する" do
+        expect { post_video("https://example.com/") }.not_to change(Video, :count)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("YouTube の動画 URL を入力してください", 'value="https://example.com/"')
+      end
+
+      it "形式が違う同じ動画の URL を登録しようとするとエラーを表示する（完了条件）" do
+        user.videos.create!(url: "https://www.youtube.com/watch?v=jOorxsNGCro&t=30s")
+        expect { post_video(url) }.not_to change(Video, :count)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("この動画はすでに登録されています")
+      end
+
+      it "他のユーザーが登録済みの動画でも登録できる" do
+        create(:user).videos.create!(url: url)
+        expect { post_video(url) }.to change(user.videos, :count).by(1)
+      end
+
+      it "他のユーザーの user_id を送っても、自分の動画として登録される" do
+        other_user = create(:user)
+        expect { post_video(url, user_id: other_user.id) }.to change(user.videos, :count).by(1)
+        expect(other_user.videos).to be_empty
       end
     end
   end

@@ -21,6 +21,7 @@
 <% if @videos.empty? %>
   <p>まだ動画が登録されていません。上のフォームから YouTube の URL を登録してください。</p>
 <% else %>
+  <p>全 <%= @videos.total_count %> 件</p>
   <ul>
     <% @videos.each do |video| %>
       <li id="<%= dom_id(video) %>">
@@ -36,4 +37,5 @@
       </li>
     <% end %>
   </ul>
+  <%= paginate @videos %>
 <% end %>

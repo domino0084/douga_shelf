@@ -11,6 +11,8 @@ class Video < ApplicationRecord
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
+  paginates_per 20
+
   private
 
   # 登録時に URL から動画ID・タイトル・サムネイルを入れる（タイトルとサムネイルは空のときだけ）

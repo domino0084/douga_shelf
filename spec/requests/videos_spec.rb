@@ -56,6 +56,71 @@ RSpec.describe "Videos", type: :request do
         expect(response.body).to include("カテゴリ：未分類", "No Image")
       end
     end
+
+    context "ページ切り替え（ログイン中）" do
+      before { log_in(user) }
+
+      # 「ページ動画01」（一番古い）〜「ページ動画NN」（一番新しい）を作る
+      def create_videos(count)
+        1.upto(count) do |i|
+          create(:video, user: user, title: format("ページ動画%02d", i), created_at: (count - i + 1).hours.ago)
+        end
+      end
+
+      # 一覧に表示された動画の件数（各動画の <li id="video_..."> を数える）
+      def listed_count
+        response.body.scan('<li id="video_').size
+      end
+
+      it "21件のとき、1ページ目には新しい20件と全件数を表示し、一番古い動画は表示しない" do
+        create_videos(21)
+        get videos_path
+        expect(listed_count).to eq 20
+        expect(response.body).to include("全 21 件", "ページ動画21", "ページ動画02")
+        expect(response.body).not_to include("ページ動画01")
+      end
+
+      it "21件のとき、2ページ目に切り替えると一番古い動画を表示する（完了条件）" do
+        create_videos(21)
+        get videos_path(page: 2)
+        expect(listed_count).to eq 1
+        expect(response.body).to include("全 21 件", "ページ動画01")
+      end
+
+      it "21件のとき、2ページ目へのリンクを表示する" do
+        create_videos(21)
+        get videos_path
+        expect(response.body).to include('href="/videos?page=2"')
+      end
+
+      it "20件のとき、ページ切り替えのリンクを表示しない" do
+        create_videos(20)
+        get videos_path
+        expect(listed_count).to eq 20
+        expect(response.body).not_to include("?page=")
+      end
+
+      it "ページ番号が数字でなければ1ページ目を表示する" do
+        create_videos(21)
+        get videos_path(page: "abc")
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("ページ動画21")
+        expect(response.body).not_to include("ページ動画01")
+      end
+
+      it "範囲外のページを指定すると1ページ目にリダイレクトする" do
+        create_videos(21)
+        get videos_path(page: 999)
+        expect(response).to redirect_to(videos_path)
+      end
+
+      it "動画が0件で2ページ目を指定すると、1ページ目にリダイレクトして登録されていないことを表示する" do
+        get videos_path(page: 2)
+        expect(response).to redirect_to(videos_path)
+        follow_redirect!
+        expect(response.body).to include("まだ動画が登録されていません")
+      end
+    end
   end
 
   describe "POST /videos" do

@@ -2,6 +2,7 @@ class VideosController < ApplicationController
   def index
     @video = Video.new
     set_videos
+    redirect_to videos_path if params[:page].present? && @videos.out_of_range?
   end
 
   def create
@@ -18,7 +19,7 @@ class VideosController < ApplicationController
   private
 
   def set_videos
-    @videos = Current.user.videos.recent.includes(:category)
+    @videos = Current.user.videos.recent.includes(:category).page(params[:page])
   end
 
   def video_params

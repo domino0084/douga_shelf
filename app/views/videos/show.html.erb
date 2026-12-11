@@ -1,0 +1,42 @@
+<h1>動画の詳細</h1>
+
+<% if notice %>
+  <p style="color: green"><%= notice %></p>
+<% end %>
+
+<div>
+  <% if @video.thumbnail_url.present? %>
+    <%= image_tag @video.thumbnail_url, alt: @video.title_in_database, width: 320 %>
+  <% else %>
+    <span>No Image</span>
+  <% end %>
+</div>
+<div>チャンネル：<%= @video.channel_name.presence || "不明" %></div>
+<div>カテゴリ：<%= @video.category&.name || "未分類" %></div>
+<div>登録日：<%= @video.created_at.strftime("%Y/%m/%d") %></div>
+<div>
+  <%= link_to "YouTube で見る", "https://www.youtube.com/watch?v=#{@video.youtube_video_id}", target: "_blank", rel: "noopener noreferrer" %>
+  （登録した URL：<%= @video.url %>）
+</div>
+
+<%= form_with model: @video do |f| %>
+  <% if @video.errors.any? %>
+    <ul style="color: red">
+      <% @video.errors.each do |error| %>
+        <li><%= error.message %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <div>
+    <%= f.label :title, "タイトル" %><br>
+    <%= f.text_field :title, required: true, maxlength: 255, size: 60 %>
+  </div>
+  <div>
+    <%= f.label :memo, "備考" %><br>
+    <%= f.text_area :memo, maxlength: 1000, rows: 5, cols: 60 %>
+  </div>
+  <%= f.submit "保存する" %>
+<% end %>
+
+<p><%= link_to "動画一覧に戻る", videos_path %></p>

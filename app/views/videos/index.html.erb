@@ -26,11 +26,11 @@
     <% @videos.each do |video| %>
       <li id="<%= dom_id(video) %>">
         <% if video.thumbnail_url.present? %>
-          <%= image_tag video.thumbnail_url, alt: video.title, width: 160, loading: "lazy" %>
+          <%= link_to image_tag(video.thumbnail_url, alt: video.title, width: 160, loading: "lazy"), video_path(video) %>
         <% else %>
           <span>No Image</span>
         <% end %>
-        <div><%= video.title %></div>
+        <div><%= link_to video.title, video_path(video) %></div>
         <div><%= video.channel_name %></div>
         <div>カテゴリ：<%= video.category&.name || "未分類" %></div>
         <div>登録日：<%= video.created_at.strftime("%Y/%m/%d") %></div>

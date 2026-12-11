@@ -1,8 +1,13 @@
 class VideosController < ApplicationController
+  before_action :set_video, only: %i[show update]
+
   def index
     @video = Video.new
     set_videos
     redirect_to videos_path if params[:page].present? && @videos.out_of_range?
+  end
+
+  def show
   end
 
   def create
@@ -17,7 +22,20 @@ class VideosController < ApplicationController
     end
   end
 
+  def update
+    if @video.update(video_update_params)
+      redirect_to video_path(@video), notice: "動画を更新しました"
+    else
+      render :show, status: :unprocessable_content
+    end
+  end
+
   private
+
+  # 自分の動画の中からだけ探す（他人の動画・存在しない ID は 404 になる）
+  def set_video
+    @video = Current.user.videos.find(params[:id])
+  end
 
   def set_videos
     @videos = Current.user.videos.recent.includes(:category).page(params[:page])
@@ -25,5 +43,9 @@ class VideosController < ApplicationController
 
   def video_params
     params.expect(video: %i[url])
+  end
+
+  def video_update_params
+    params.expect(video: %i[title memo])
   end
 end

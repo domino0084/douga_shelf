@@ -70,5 +70,27 @@ RSpec.describe Video, type: :model do
       expect(video).not_to be_valid
       expect(video.errors.map(&:message)).to eq [ "タイトルを入力してください" ]
     end
+
+    it "タイトルは255文字なら有効" do
+      expect(build(:video, title: "あ" * 255)).to be_valid
+    end
+
+    it "タイトルが256文字なら無効" do
+      video = build(:video, title: "あ" * 256)
+
+      expect(video).not_to be_valid
+      expect(video.errors.map(&:message)).to eq [ "タイトルは255文字以内で入力してください" ]
+    end
+
+    it "備考は1000文字なら有効" do
+      expect(build(:video, memo: "い" * 1000)).to be_valid
+    end
+
+    it "備考が1001文字なら無効" do
+      video = build(:video, memo: "い" * 1001)
+
+      expect(video).not_to be_valid
+      expect(video.errors.map(&:message)).to eq [ "備考は1000文字以内で入力してください" ]
+    end
   end
 end

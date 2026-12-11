@@ -7,9 +7,10 @@ class VideosController < ApplicationController
 
   def create
     @video = Current.user.videos.build(video_params)
+    oembed_fetched = @video.fetch_oembed
 
     if @video.save
-      redirect_to videos_path, notice: "動画を登録しました"
+      redirect_to videos_path, notice: oembed_fetched ? "動画を登録しました" : "動画を登録しました（動画の情報を取得できなかったため、タイトルは URL にしました）"
     else
       set_videos
       render :index, status: :unprocessable_content

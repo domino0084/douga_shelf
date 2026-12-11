@@ -13,6 +13,20 @@ class Video < ApplicationRecord
 
   paginates_per 20
 
+  # 画面から登録するときに oEmbed で動画の情報を入れる。取得できたら true を返す
+  def fetch_oembed
+    video_id = YoutubeUrl.extract_id(url)
+    return false if video_id.nil? || user.videos.exists?(youtube_video_id: video_id)
+
+    info = YoutubeOembed.fetch(video_id)
+    return false if info.nil?
+
+    self.title = info[:title]
+    self.channel_name = info[:channel_name]
+    self.thumbnail_url = info[:thumbnail_url]
+    true
+  end
+
   private
 
   # 登録時に URL から動画ID・タイトル・サムネイルを入れる（タイトルとサムネイルは空のときだけ）

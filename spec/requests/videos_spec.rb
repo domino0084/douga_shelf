@@ -130,6 +130,15 @@ RSpec.describe "Videos", type: :request do
       post videos_path, params: { video: { url: url }.merge(extra_params) }
     end
 
+    let(:oembed_body) do
+      { title: "oEmbed のタイトル", author_name: "oEmbed のチャンネル", thumbnail_url: "https://i.ytimg.com/vi/jOorxsNGCro/mqdefault.jpg" }
+    end
+
+    # url の動画（jOorxsNGCro）への oEmbed の問い合わせ
+    def stub_oembed
+      stub_request(:get, "https://www.youtube.com/oembed").with(query: { url: "https://www.youtube.com/watch?v=jOorxsNGCro", format: "json" })
+    end
+
     context "ログインしていない場合" do
       it "登録せずにログイン画面にリダイレクトする" do
         expect { post_video(url) }.not_to change(Video, :count)
@@ -139,12 +148,13 @@ RSpec.describe "Videos", type: :request do
 
     context "ログイン中の場合" do
       before { log_in(user) }
+      before { stub_oembed.to_return(status: 200, body: oembed_body.to_json, headers: { "Content-Type" => "application/json" }) }
 
       it "URL を貼って登録すると一覧に表示される（完了条件）" do
         expect { post_video(url) }.to change(user.videos, :count).by(1)
         expect(response).to redirect_to(videos_path)
         follow_redirect!
-        expect(response.body).to include("動画を登録しました", url)
+        expect(response.body).to include("動画を登録しました", "oEmbed のタイトル")
       end
 
       it "URL が空なら登録せずにエラーを表示する" do
@@ -175,6 +185,40 @@ RSpec.describe "Videos", type: :request do
         other_user = create(:user)
         expect { post_video(url, user_id: other_user.id) }.to change(user.videos, :count).by(1)
         expect(other_user.videos).to be_empty
+      end
+
+      it "oEmbed で取得したタイトル・チャンネル名・サムネイルを保存する（完了条件）" do
+        post_video(url)
+        video = user.videos.sole
+        expect(video).to have_attributes(title: "oEmbed のタイトル", channel_name: "oEmbed のチャンネル", thumbnail_url: "https://i.ytimg.com/vi/jOorxsNGCro/mqdefault.jpg")
+        follow_redirect!
+        expect(response.body).to include("oEmbed のタイトル", "oEmbed のチャンネル", "mqdefault.jpg")
+        expect(response.body).not_to include("動画の情報を取得できなかった")
+      end
+
+      it "存在しない動画の URL でも、URL をタイトルにして登録し、お知らせを出す（完了条件）" do
+        stub_oembed.to_return(status: 404, body: "Not Found")
+        expect { post_video(url) }.to change(user.videos, :count).by(1)
+        expect(user.videos.sole).to have_attributes(title: url, channel_name: nil, thumbnail_url: "https://i.ytimg.com/vi/jOorxsNGCro/hqdefault.jpg")
+        follow_redirect!
+        expect(response.body).to include("動画の情報を取得できなかったため、タイトルは URL にしました")
+      end
+
+      it "oEmbed がタイムアウトしても、URL をタイトルにして登録する" do
+        stub_oembed.to_timeout
+        expect { post_video(url) }.to change(user.videos, :count).by(1)
+        expect(user.videos.sole.title).to eq url
+      end
+
+      it "すでに登録済みの動画なら oEmbed を呼ばない" do
+        user.videos.create!(url: url)
+        post_video(url)
+        expect(a_request(:get, %r{\Ahttps://www\.youtube\.com/oembed})).not_to have_been_made
+      end
+
+      it "YouTube の動画 URL でなければ oEmbed を呼ばない" do
+        post_video("https://example.com/")
+        expect(a_request(:get, %r{\Ahttps://www\.youtube\.com/oembed})).not_to have_been_made
       end
     end
   end

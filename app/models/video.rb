@@ -8,6 +8,8 @@ class Video < ApplicationRecord
   validates :youtube_video_id, presence: { message: "YouTube の動画 URL を入力してください" }, if: :url?
   validates :youtube_video_id, uniqueness: { scope: :user_id, message: "この動画はすでに登録されています" }, if: :youtube_video_id?
   validates :title, presence: { message: "タイトルを入力してください" }, if: :url?
+  validates :title, length: { maximum: 255, message: "タイトルは255文字以内で入力してください" }
+  validates :memo, length: { maximum: 1000, message: "備考は1000文字以内で入力してください" }
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 

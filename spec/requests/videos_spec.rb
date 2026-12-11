@@ -222,4 +222,94 @@ RSpec.describe "Videos", type: :request do
       end
     end
   end
+
+  describe "GET /videos/:id" do
+    let!(:video) { create(:video, user: user, title: "自分の動画", channel_name: "自分のチャンネル", memo: "自分の備考") }
+    let!(:other_video) { create(:video, title: "見えてはいけない動画") }
+
+    context "ログインしていない場合" do
+      it "ログイン画面にリダイレクトする" do
+        get video_path(video)
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    context "ログイン中の場合" do
+      before { log_in(user) }
+
+      it "自分の動画の詳細と編集フォームを表示する" do
+        get video_path(video)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("動画の詳細", "自分のチャンネル", "自分の備考", 'value="自分の動画"')
+        expect(response.body).to include("https://www.youtube.com/watch?v=#{video.youtube_video_id}")
+      end
+
+      it "他のユーザーの動画は 404 になる（完了条件）" do
+        get video_path(other_video)
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "一覧のタイトルから詳細画面へ移動できる" do
+        get videos_path
+
+        expect(response.body).to include(%(href="#{video_path(video)}"))
+      end
+    end
+  end
+
+  describe "PATCH /videos/:id" do
+    let!(:video) { create(:video, user: user, title: "元のタイトル", memo: nil) }
+    let!(:other_video) { create(:video, title: "他人のタイトル") }
+
+    def patch_video(target, attrs)
+      patch video_path(target), params: { video: attrs }
+    end
+
+    context "ログインしていない場合" do
+      it "更新せずにログイン画面にリダイレクトする" do
+        patch_video(video, title: "変更後のタイトル")
+
+        expect(response).to redirect_to(new_session_path)
+        expect(video.reload.title).to eq "元のタイトル"
+      end
+    end
+
+    context "ログイン中の場合" do
+      before { log_in(user) }
+
+      it "タイトルと備考を変更して保存できる（完了条件）" do
+        patch_video(video, title: "変更後のタイトル", memo: "変更後の備考")
+
+        expect(response).to redirect_to(video_path(video))
+        expect(video.reload).to have_attributes(title: "変更後のタイトル", memo: "変更後の備考")
+        follow_redirect!
+        expect(response.body).to include("動画を更新しました", 'value="変更後のタイトル"', "変更後の備考")
+      end
+
+      it "タイトルが空なら 422 で詳細画面を再表示し、保存しない" do
+        patch_video(video, title: "", memo: "変更後の備考")
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("タイトルを入力してください")
+        expect(video.reload).to have_attributes(title: "元のタイトル", memo: nil)
+      end
+
+      it "タイトル・備考以外の項目は変更されない" do
+        original = video.attributes.slice("url", "youtube_video_id", "channel_name", "thumbnail_url")
+        patch_video(video, title: "変更後のタイトル", url: "https://www.youtube.com/watch?v=xxxxxxxxxxx", youtube_video_id: "xxxxxxxxxxx", channel_name: "変更後のチャンネル", thumbnail_url: "https://example.com/a.jpg")
+
+        expect(video.reload.title).to eq "変更後のタイトル"
+        expect(video.attributes.slice("url", "youtube_video_id", "channel_name", "thumbnail_url")).to eq original
+      end
+
+      it "他のユーザーの動画は 404 になり、更新されない" do
+        patch_video(other_video, title: "書き換え")
+
+        expect(response).to have_http_status(:not_found)
+        expect(other_video.reload.title).to eq "他人のタイトル"
+      end
+    end
+  end
 end

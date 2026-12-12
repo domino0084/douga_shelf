@@ -312,4 +312,46 @@ RSpec.describe "Videos", type: :request do
       end
     end
   end
+
+  describe "DELETE /videos/:id" do
+    let!(:video) { create(:video, user: user) }
+    let!(:other_video) { create(:video) }
+
+    context "ログインしていない場合" do
+      it "削除せず、ログイン画面に移動する" do
+        expect { delete video_path(video) }.not_to change(Video, :count)
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    context "ログイン中の場合" do
+      before { log_in(user) }
+
+      it "詳細画面に確認ダイアログ付きの削除ボタンがある" do
+        get video_path(video)
+        expect(response.body).to include("この動画を削除する")
+        expect(response.body).to include('name="_method" value="delete"')
+        expect(response.body).to include('data-turbo-confirm="この動画を削除しますか？"')
+      end
+
+      it "自分の動画を削除し、303 で一覧画面に移動してお知らせを表示する" do
+        expect { delete video_path(video) }.to change(user.videos, :count).by(-1)
+        expect(response).to have_http_status(:see_other)
+        expect(response).to redirect_to(videos_path)
+        follow_redirect!
+        expect(response.body).to include("動画を削除しました")
+        expect(response.body).not_to include(%(href="#{video_path(video)}"))
+      end
+
+      it "他のユーザーの動画は 404 で、削除しない" do
+        expect { delete video_path(other_video) }.not_to change(Video, :count)
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "存在しない ID は 404 になる" do
+        expect { delete video_path(0) }.not_to change(Video, :count)
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
 end

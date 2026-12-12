@@ -1,0 +1,19 @@
+<h1>カテゴリ名の変更</h1>
+
+<p>現在の名前：<%= @category.name_in_database %></p>
+
+<%= form_with model: @category do |f| %>
+  <% if @category.errors.any? %>
+    <ul style="color: red">
+      <% @category.errors.each do |error| %>
+        <li><%= error.message %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <%= f.label :name, "カテゴリ名" %>
+  <%= f.text_field :name, required: true, maxlength: 50, size: 30 %>
+  <%= f.submit "変更する" %>
+<% end %>
+
+<p><%= link_to "カテゴリ一覧に戻る", categories_path %></p>

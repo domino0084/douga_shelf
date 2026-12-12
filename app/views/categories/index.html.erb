@@ -1,0 +1,29 @@
+<h1>カテゴリ</h1>
+
+<% if notice %>
+  <p style="color: green"><%= notice %></p>
+<% end %>
+
+<%= form_with model: @category do |f| %>
+  <% if @category.errors.any? %>
+    <ul style="color: red">
+      <% @category.errors.each do |error| %>
+        <li><%= error.message %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <%= f.label :name, "カテゴリ名" %>
+  <%= f.text_field :name, required: true, maxlength: 50, size: 30 %>
+  <%= f.submit "追加する" %>
+<% end %>
+
+<% if @categories.empty? %>
+  <p>まだカテゴリがありません。上のフォームから追加してください。</p>
+<% else %>
+  <ul>
+    <% @categories.each do |category| %>
+      <li id="<%= dom_id(category) %>"><%= category.name %></li>
+    <% end %>
+  </ul>
+<% end %>

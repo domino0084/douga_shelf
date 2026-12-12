@@ -62,7 +62,7 @@ RSpec.describe "Categories", type: :request do
         follow_redirect!
         expect(response.body).to include("カテゴリを追加しました")
         expect(user.categories.sole.name).to eq "AI"
-        expect(response.body).to include(">AI</li>")
+        expect(response.body).to include(">AI</span>")
       end
 
       it "名前が空白だけなら追加せず、422 でエラーを表示する" do
@@ -83,6 +83,118 @@ RSpec.describe "Categories", type: :request do
         expect { post_category("あ" * 51) }.not_to change(Category, :count)
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include("カテゴリ名は50文字以内で入力してください")
+      end
+    end
+  end
+
+  describe "GET /categories/:id/edit" do
+    let!(:category) { create(:category, user: user, name: "AI") }
+
+    context "ログインしていない場合" do
+      it "ログイン画面に移動する" do
+        get edit_category_path(category)
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    context "ログイン中の場合" do
+      before { log_in(user) }
+
+      it "一覧の各行に変更画面へのリンクがある" do
+        get categories_path
+        expect(response.body).to include(%(href="#{edit_category_path(category)}"))
+      end
+
+      it "自分のカテゴリの変更画面を、現在の名前を入れて表示する" do
+        get edit_category_path(category)
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("現在の名前：AI")
+        expect(response.body).to include('value="AI"')
+        expect(response.body).to include('name="_method" value="patch"')
+      end
+
+      it "他人のカテゴリは 404" do
+        get edit_category_path(create(:category))
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "存在しない ID は 404" do
+        get edit_category_path(0)
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
+  describe "PATCH /categories/:id" do
+    let!(:category) { create(:category, user: user, name: "AI") }
+
+    def patch_category(target, name)
+      patch category_path(target), params: { category: { name: name } }
+    end
+
+    context "ログインしていない場合" do
+      it "変更せず、ログイン画面に移動する" do
+        patch_category(category, "AI入門")
+        expect(response).to redirect_to(new_session_path)
+        expect(category.reload.name).to eq "AI"
+      end
+    end
+
+    context "ログイン中の場合" do
+      before { log_in(user) }
+
+      it "名前を変更すると、一覧と動画の表示に反映される" do
+        video = create(:video, user: user, category: category)
+        patch_category(category, "　AI入門 ")
+        expect(response).to redirect_to(categories_path)
+        expect(category.reload.name).to eq "AI入門"
+
+        follow_redirect!
+        expect(response.body).to include("カテゴリ名を変更しました")
+        expect(response.body).to include(">AI入門</span>")
+
+        get videos_path
+        expect(response.body).to include("カテゴリ：AI入門")
+        get video_path(video)
+        expect(response.body).to include("カテゴリ：AI入門")
+      end
+
+      it "名前を変えずに保存しても成功する" do
+        patch_category(category, "AI")
+        expect(response).to redirect_to(categories_path)
+        expect(category.reload.name).to eq "AI"
+      end
+
+      it "他人のカテゴリは 404 で、変更しない" do
+        other = create(:category, name: "他人のカテゴリ")
+        patch_category(other, "変更後の名前")
+        expect(response).to have_http_status(:not_found)
+        expect(other.reload.name).to eq "他人のカテゴリ"
+      end
+
+      it "名前が空白だけなら変更せず、422 でエラーを表示する" do
+        patch_category(category, "　")
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("カテゴリ名を入力してください")
+        expect(response.body).to include("現在の名前：AI")
+        expect(category.reload.name).to eq "AI"
+      end
+
+      it "同じユーザーの別のカテゴリと同じ名前には変更できない" do
+        create(:category, user: user, name: "健康")
+        patch_category(category, "健康")
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("このカテゴリ名はすでに登録されています")
+        expect(response.body).to include("現在の名前：AI")
+        expect(response.body).to include('value="健康"')
+        expect(category.reload.name).to eq "AI"
+      end
+
+      it "51文字の名前には変更できない" do
+        patch_category(category, "あ" * 51)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("カテゴリ名は50文字以内で入力してください")
+        expect(category.reload.name).to eq "AI"
       end
     end
   end

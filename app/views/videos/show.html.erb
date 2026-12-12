@@ -39,4 +39,6 @@
   <%= f.submit "保存する" %>
 <% end %>
 
+<%= button_to "この動画を削除する", video_path(@video), method: :delete, form: { data: { turbo_confirm: "この動画を削除しますか？" } } %>
+
 <p><%= link_to "動画一覧に戻る", videos_path %></p>

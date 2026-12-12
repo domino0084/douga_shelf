@@ -1,5 +1,5 @@
 class VideosController < ApplicationController
-  before_action :set_video, only: %i[show update]
+  before_action :set_video, only: %i[show update destroy]
 
   def index
     @video = Video.new
@@ -28,6 +28,11 @@ class VideosController < ApplicationController
     else
       render :show, status: :unprocessable_content
     end
+  end
+
+  def destroy
+    @video.destroy!
+    redirect_to videos_path, notice: "動画を削除しました", status: :see_other
   end
 
   private

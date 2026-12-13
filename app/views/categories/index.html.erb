@@ -23,7 +23,11 @@
 <% else %>
   <ul>
     <% @categories.each do |category| %>
-      <li id="<%= dom_id(category) %>"><span><%= category.name %></span> <%= link_to "編集", edit_category_path(category) %></li>
+      <li id="<%= dom_id(category) %>">
+        <%= link_to "編集", edit_category_path(category) %>
+        <%= button_to "削除", category_path(category), method: :delete, form: { style: "display:inline", data: { turbo_confirm: "カテゴリ「#{category.name}」を削除しますか？このカテゴリの動画は未分類になります" } } %>
+        <span><%= category.name %></span>
+      </li>
     <% end %>
   </ul>
 <% end %>

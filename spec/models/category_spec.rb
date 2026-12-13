@@ -64,4 +64,17 @@ RSpec.describe Category, type: :model do
       expect(user.categories.oldest_first).to eq [ older, newer ]
     end
   end
+
+  describe "削除" do
+    it "そのカテゴリの動画は残り、未分類（category_id が nil）になる" do
+      category = create(:category, user: user)
+      other_category = create(:category, user: user)
+      video = create(:video, user: user, category: category)
+      other_video = create(:video, user: user, category: other_category)
+
+      expect { category.destroy! }.not_to change(Video, :count)
+      expect(video.reload.category_id).to be_nil
+      expect(other_video.reload.category).to eq other_category
+    end
+  end
 end

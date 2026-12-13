@@ -1,5 +1,5 @@
 class CategoriesController < ApplicationController
-  before_action :set_category, only: %i[edit update]
+  before_action :set_category, only: %i[edit update destroy]
 
   def index
     @category = Category.new
@@ -26,6 +26,11 @@ class CategoriesController < ApplicationController
     else
       render :edit, status: :unprocessable_content
     end
+  end
+
+  def destroy
+    @category.destroy!
+    redirect_to categories_path, notice: "カテゴリを削除しました", status: :see_other
   end
 
   private

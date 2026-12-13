@@ -1,7 +1,7 @@
 Rails.application.routes.draw do
   resource :session, only: %i[new create destroy]
   resources :videos, only: %i[index create show update destroy]
-  resources :categories, only: %i[index create edit update]
+  resources :categories, only: %i[index create edit update destroy]
   resources :users, only: %i[new create]
   resource :account, only: %i[edit update]
   # resources :passwords, param: :token  # パスワードリセットはMVP後に有効化

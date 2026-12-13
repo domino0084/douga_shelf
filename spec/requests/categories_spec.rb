@@ -198,4 +198,59 @@ RSpec.describe "Categories", type: :request do
       end
     end
   end
+
+  describe "DELETE /categories/:id" do
+    let!(:category) { create(:category, user: user, name: "AI") }
+
+    context "ログインしていない場合" do
+      it "削除せず、ログイン画面に移動する" do
+        expect { delete category_path(category) }.not_to change(Category, :count)
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    context "ログイン中の場合" do
+      before { log_in(user) }
+
+      it "一覧の各行に確認ダイアログ付きの削除ボタンがある" do
+        get categories_path
+        expect(response.body).to include(%(action="#{category_path(category)}"))
+        expect(response.body).to include('name="_method" value="delete"')
+        expect(response.body).to include('data-turbo-confirm="カテゴリ「AI」を削除しますか？このカテゴリの動画は未分類になります"')
+      end
+
+      it "自分のカテゴリを削除すると、303 で一覧に移動し、一覧から消える" do
+        expect { delete category_path(category) }.to change(user.categories, :count).by(-1)
+        expect(response).to have_http_status(:see_other)
+        expect(response).to redirect_to(categories_path)
+
+        follow_redirect!
+        expect(response.body).to include("カテゴリを削除しました")
+        expect(response.body).not_to include(">AI</span>")
+      end
+
+      it "削除したカテゴリの動画は残り、未分類として表示される" do
+        video = create(:video, user: user, category: category)
+        expect { delete category_path(category) }.not_to change(Video, :count)
+        expect(video.reload.category_id).to be_nil
+
+        get videos_path
+        expect(response.body).to include("カテゴリ：未分類")
+        expect(response.body).not_to include("カテゴリ：AI")
+        get video_path(video)
+        expect(response.body).to include("カテゴリ：未分類")
+      end
+
+      it "他人のカテゴリは 404 で、削除しない" do
+        other = create(:category)
+        expect { delete category_path(other) }.not_to change(Category, :count)
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "存在しない ID は 404" do
+        delete category_path(0)
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
 end

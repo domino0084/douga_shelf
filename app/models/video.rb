@@ -10,6 +10,7 @@ class Video < ApplicationRecord
   validates :title, presence: { message: "タイトルを入力してください" }, if: :url?
   validates :title, length: { maximum: 255, message: "タイトルは255文字以内で入力してください" }
   validates :memo, length: { maximum: 1000, message: "備考は1000文字以内で入力してください" }
+  validate :category_must_belong_to_user, if: :will_save_change_to_category_id?
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
@@ -39,5 +40,13 @@ class Video < ApplicationRecord
     return if youtube_video_id.nil?
 
     self.thumbnail_url = "https://i.ytimg.com/vi/#{youtube_video_id}/hqdefault.jpg" if thumbnail_url.blank?
+  end
+
+  # 自分のカテゴリだけ設定できる（他人のカテゴリ・存在しない ID はエラー）
+  def category_must_belong_to_user
+    return if category_id.nil? || user.nil?
+    return if user.categories.exists?(id: category_id)
+
+    errors.add(:category, "選択したカテゴリは設定できません")
   end
 end

@@ -156,7 +156,7 @@ RSpec.describe "Categories", type: :request do
         get videos_path
         expect(response.body).to include("カテゴリ：AI入門")
         get video_path(video)
-        expect(response.body).to include("カテゴリ：AI入門")
+        expect(response.body).to include(%(<option selected="selected" value="#{category.id}">AI入門</option>))
       end
 
       it "名前を変えずに保存しても成功する" do
@@ -238,7 +238,8 @@ RSpec.describe "Categories", type: :request do
         expect(response.body).to include("カテゴリ：未分類")
         expect(response.body).not_to include("カテゴリ：AI")
         get video_path(video)
-        expect(response.body).to include("カテゴリ：未分類")
+        expect(response.body).to include(%(<option value="">未分類</option>))
+        expect(response.body).not_to include(%(selected="selected"))
       end
 
       it "他人のカテゴリは 404 で、削除しない" do

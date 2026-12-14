@@ -310,6 +310,67 @@ RSpec.describe "Videos", type: :request do
         expect(response).to have_http_status(:not_found)
         expect(other_video.reload.title).to eq "他人のタイトル"
       end
+
+      it "カテゴリが0件なら、選択欄は未分類だけで、カテゴリ画面へのリンクが出る" do
+        get video_path(video)
+
+        expect(response.body.scan("<option").size).to eq 1
+        expect(response.body).to include('<option value="">未分類</option>', %(<a href="#{categories_path}">カテゴリ画面</a>で追加できます))
+      end
+
+      context "カテゴリがある場合" do
+        let!(:category) { create(:category, user: user, name: "AI") }
+        let!(:other_category) { create(:category, name: "他人のカテゴリ") }
+
+        it "選択欄に未分類と自分のカテゴリだけが出る" do
+          create(:category, user: user, name: "健康")
+          get video_path(video)
+
+          expect(response.body.scan("<option").size).to eq 3
+          expect(response.body).to include('<option value="">未分類</option>', %(<option value="#{category.id}">AI</option>), ">健康</option>")
+          expect(response.body).not_to include("他人のカテゴリ", "で追加できます")
+        end
+
+        it "カテゴリを設定すると、一覧にカテゴリ名が表示される（完了条件）" do
+          patch_video(video, category_id: category.id)
+
+          expect(response).to redirect_to(video_path(video))
+          expect(video.reload.category).to eq category
+          follow_redirect!
+          expect(response.body).to include("動画を更新しました", %(<option selected="selected" value="#{category.id}">AI</option>))
+
+          get videos_path
+          expect(response.body).to include("カテゴリ：AI")
+        end
+
+        it "「未分類」を選ぶとカテゴリが外れる（完了条件）" do
+          video.update!(category: category)
+          patch_video(video, category_id: "")
+
+          expect(response).to redirect_to(video_path(video))
+          expect(video.reload.category_id).to be_nil
+
+          get videos_path
+          expect(response.body).to include("カテゴリ：未分類")
+        end
+
+        it "他のユーザーのカテゴリは 422 になり、設定されない" do
+          patch_video(video, category_id: other_category.id)
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response.body).to include("選択したカテゴリは設定できません")
+          expect(response.body).not_to include("他人のカテゴリ")
+          expect(video.reload.category_id).to be_nil
+        end
+
+        it "存在しないカテゴリの ID は 422 になり、設定されない" do
+          patch_video(video, category_id: 0)
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response.body).to include("選択したカテゴリは設定できません")
+          expect(video.reload.category_id).to be_nil
+        end
+      end
     end
   end
 

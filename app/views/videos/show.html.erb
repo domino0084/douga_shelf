@@ -12,7 +12,6 @@
   <% end %>
 </div>
 <div>チャンネル：<%= @video.channel_name.presence || "不明" %></div>
-<div>カテゴリ：<%= @video.category&.name || "未分類" %></div>
 <div>登録日：<%= @video.created_at.strftime("%Y/%m/%d") %></div>
 <div>
   <%= link_to "YouTube で見る", "https://www.youtube.com/watch?v=#{@video.youtube_video_id}", target: "_blank", rel: "noopener noreferrer" %>
@@ -31,6 +30,13 @@
   <div>
     <%= f.label :title, "タイトル" %><br>
     <%= f.text_field :title, required: true, maxlength: 255, size: 60 %>
+  </div>
+  <div>
+    <%= f.label :category_id, "カテゴリ" %><br>
+    <%= f.collection_select :category_id, @categories, :id, :name, { include_blank: "未分類" } %>
+    <% if @categories.empty? %>
+      （カテゴリは<%= link_to "カテゴリ画面", categories_path %>で追加できます）
+    <% end %>
   </div>
   <div>
     <%= f.label :memo, "備考" %><br>

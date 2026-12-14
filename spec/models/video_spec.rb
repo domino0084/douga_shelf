@@ -92,5 +92,28 @@ RSpec.describe Video, type: :model do
       expect(video).not_to be_valid
       expect(video.errors.map(&:message)).to eq [ "備考は1000文字以内で入力してください" ]
     end
+
+    it "自分のカテゴリなら設定できる" do
+      video = create(:video, user: user)
+      video.category = create(:category, user: user)
+
+      expect(video).to be_valid
+    end
+
+    it "他のユーザーのカテゴリは設定できない" do
+      video = create(:video, user: user)
+      video.category = create(:category)
+
+      expect(video).not_to be_valid
+      expect(video.errors.map(&:message)).to eq [ "選択したカテゴリは設定できません" ]
+    end
+
+    it "存在しないカテゴリの ID は設定できない" do
+      video = create(:video, user: user)
+      video.category_id = 0
+
+      expect(video).not_to be_valid
+      expect(video.errors.map(&:message)).to eq [ "選択したカテゴリは設定できません" ]
+    end
   end
 end

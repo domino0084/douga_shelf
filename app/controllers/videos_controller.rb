@@ -8,6 +8,7 @@ class VideosController < ApplicationController
   end
 
   def show
+    set_categories
   end
 
   def create
@@ -26,6 +27,7 @@ class VideosController < ApplicationController
     if @video.update(video_update_params)
       redirect_to video_path(@video), notice: "動画を更新しました"
     else
+      set_categories
       render :show, status: :unprocessable_content
     end
   end
@@ -46,11 +48,16 @@ class VideosController < ApplicationController
     @videos = Current.user.videos.recent.includes(:category).page(params[:page])
   end
 
+  # 詳細画面のカテゴリの選択肢（自分のカテゴリだけを作成順で）
+  def set_categories
+    @categories = Current.user.categories.oldest_first
+  end
+
   def video_params
     params.expect(video: %i[url])
   end
 
   def video_update_params
-    params.expect(video: %i[title memo])
+    params.expect(video: %i[title memo category_id])
   end
 end

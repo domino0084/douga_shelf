@@ -1,0 +1,31 @@
+<h1>タグ</h1>
+
+<% if notice %>
+  <p style="color: green"><%= notice %></p>
+<% end %>
+
+<%= form_with model: @tag do |f| %>
+  <% if @tag.errors.any? %>
+    <ul style="color: red">
+      <% @tag.errors.each do |error| %>
+        <li><%= error.message %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <%= f.label :name, "タグ名" %>
+  <%= f.text_field :name, required: true, maxlength: 30, size: 30 %>
+  <%= f.submit "追加する" %>
+<% end %>
+
+<% if @tags.empty? %>
+  <p>まだタグがありません。上のフォームから追加してください。</p>
+<% else %>
+  <ul>
+    <% @tags.each do |tag| %>
+      <li id="<%= dom_id(tag) %>">
+        <span><%= tag.name %></span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

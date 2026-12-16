@@ -24,6 +24,7 @@
   <ul>
     <% @tags.each do |tag| %>
       <li id="<%= dom_id(tag) %>">
+        <%= link_to "編集", edit_tag_path(tag) %>
         <span><%= tag.name %></span>
       </li>
     <% end %>

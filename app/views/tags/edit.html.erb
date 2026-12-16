@@ -1,0 +1,19 @@
+<h1>タグ名の変更</h1>
+
+<p>現在の名前：<%= @tag.name_in_database %></p>
+
+<%= form_with model: @tag do |f| %>
+  <% if @tag.errors.any? %>
+    <ul style="color: red">
+      <% @tag.errors.each do |error| %>
+        <li><%= error.message %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <%= f.label :name, "タグ名" %>
+  <%= f.text_field :name, required: true, maxlength: 30, size: 30 %>
+  <%= f.submit "変更する" %>
+<% end %>
+
+<p><%= link_to "タグ一覧に戻る", tags_path %></p>

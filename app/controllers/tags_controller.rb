@@ -1,4 +1,6 @@
 class TagsController < ApplicationController
+  before_action :set_tag, only: %i[edit update]
+
   def index
     @tag = Tag.new
     set_tags
@@ -15,7 +17,23 @@ class TagsController < ApplicationController
     end
   end
 
+  def edit
+  end
+
+  def update
+    if @tag.update(tag_params)
+      redirect_to tags_path, notice: "タグ名を変更しました"
+    else
+      render :edit, status: :unprocessable_content
+    end
+  end
+
   private
+
+  # 自分のタグの中から探す（他人のタグや存在しない ID は 404 になる）
+  def set_tag
+    @tag = Current.user.tags.find(params[:id])
+  end
 
   # 自分のタグだけを、作成順（古い順）で表示する
   def set_tags

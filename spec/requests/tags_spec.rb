@@ -86,4 +86,110 @@ RSpec.describe "Tags", type: :request do
       end
     end
   end
+
+  describe "GET /tags/:id/edit" do
+    let!(:tag) { create(:tag, user: user, name: "Claude") }
+
+    context "ログインしていない場合" do
+      it "ログイン画面に移動する" do
+        get edit_tag_path(tag)
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    context "ログイン中の場合" do
+      before { log_in(user) }
+
+      it "一覧の各行に変更画面へのリンクがある" do
+        get tags_path
+        expect(response.body).to include(%(href="#{edit_tag_path(tag)}"))
+      end
+
+      it "自分のタグの変更画面を、現在の名前を入れて表示する" do
+        get edit_tag_path(tag)
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("現在の名前：Claude")
+        expect(response.body).to include('value="Claude"')
+        expect(response.body).to include('name="_method" value="patch"')
+      end
+
+      it "他人のタグは 404" do
+        get edit_tag_path(create(:tag))
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "存在しない ID は 404" do
+        get edit_tag_path(0)
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
+  describe "PATCH /tags/:id" do
+    let!(:tag) { create(:tag, user: user, name: "Claude") }
+
+    def patch_tag(target, name)
+      patch tag_path(target), params: { tag: { name: name } }
+    end
+
+    context "ログインしていない場合" do
+      it "変更せず、ログイン画面に移動する" do
+        patch_tag(tag, "Claude Code")
+        expect(response).to redirect_to(new_session_path)
+        expect(tag.reload.name).to eq "Claude"
+      end
+    end
+
+    context "ログイン中の場合" do
+      before { log_in(user) }
+
+      it "名前を変更すると、一覧に反映される（完了条件）" do
+        patch_tag(tag, "　Claude Code ")
+        expect(response).to redirect_to(tags_path)
+        expect(tag.reload.name).to eq "Claude Code"
+
+        follow_redirect!
+        expect(response.body).to include("タグ名を変更しました")
+        expect(response.body).to include(">Claude Code</span>")
+      end
+
+      it "名前を変えずに保存しても成功する" do
+        patch_tag(tag, "Claude")
+        expect(response).to redirect_to(tags_path)
+        expect(tag.reload.name).to eq "Claude"
+      end
+
+      it "他人のタグは 404 で、変更しない" do
+        other = create(:tag, name: "他人のタグ")
+        patch_tag(other, "変更後の名前")
+        expect(response).to have_http_status(:not_found)
+        expect(other.reload.name).to eq "他人のタグ"
+      end
+
+      it "名前が空白だけなら変更せず、422 でエラーを表示する" do
+        patch_tag(tag, "　")
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("タグ名を入力してください")
+        expect(response.body).to include("現在の名前：Claude")
+        expect(tag.reload.name).to eq "Claude"
+      end
+
+      it "同じユーザーの別のタグと同じ名前には変更できない" do
+        create(:tag, user: user, name: "Rails")
+        patch_tag(tag, "Rails")
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("このタグ名はすでに登録されています")
+        expect(response.body).to include("現在の名前：Claude")
+        expect(response.body).to include('value="Rails"')
+        expect(tag.reload.name).to eq "Claude"
+      end
+
+      it "31文字の名前には変更できない" do
+        patch_tag(tag, "あ" * 31)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("タグ名は30文字以内で入力してください")
+        expect(tag.reload.name).to eq "Claude"
+      end
+    end
+  end
 end

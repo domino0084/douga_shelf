@@ -1,5 +1,5 @@
 class TagsController < ApplicationController
-  before_action :set_tag, only: %i[edit update]
+  before_action :set_tag, only: %i[edit update destroy]
 
   def index
     @tag = Tag.new
@@ -26,6 +26,11 @@ class TagsController < ApplicationController
     else
       render :edit, status: :unprocessable_content
     end
+  end
+
+  def destroy
+    @tag.destroy!
+    redirect_to tags_path, notice: "タグを削除しました", status: :see_other
   end
 
   private

@@ -192,4 +192,47 @@ RSpec.describe "Tags", type: :request do
       end
     end
   end
+
+  describe "DELETE /tags/:id" do
+    let!(:tag) { create(:tag, user: user, name: "Claude") }
+
+    context "ログインしていない場合" do
+      it "削除せず、ログイン画面に移動する" do
+        expect { delete tag_path(tag) }.not_to change(Tag, :count)
+        expect(response).to redirect_to(new_session_path)
+      end
+    end
+
+    context "ログイン中の場合" do
+      before { log_in(user) }
+
+      it "一覧の各行に確認ダイアログ付きの削除ボタンがある" do
+        get tags_path
+        expect(response.body).to include(%(action="#{tag_path(tag)}"))
+        expect(response.body).to include('name="_method" value="delete"')
+        expect(response.body).to include('data-turbo-confirm="タグ「Claude」を削除しますか？"')
+      end
+
+      it "自分のタグを削除すると、303 で一覧に移動し、一覧から消える" do
+        expect { delete tag_path(tag) }.to change(user.tags, :count).by(-1)
+        expect(response).to have_http_status(:see_other)
+        expect(response).to redirect_to(tags_path)
+
+        follow_redirect!
+        expect(response.body).to include("タグを削除しました")
+        expect(response.body).not_to include(">Claude</span>")
+      end
+
+      it "他人のタグは 404 で、削除しない" do
+        other = create(:tag)
+        expect { delete tag_path(other) }.not_to change(Tag, :count)
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "存在しない ID は 404" do
+        delete tag_path(0)
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
 end

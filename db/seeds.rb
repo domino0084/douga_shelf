@@ -37,4 +37,14 @@ videos.each do |attrs|
   end
 end
 
-puts "seed: users=#{User.count}, categories=#{Category.count}, videos=#{Video.count}"
+claude_tag = test_user.tags.find_or_create_by!(name: "Claude")
+rails_tag = test_user.tags.find_or_create_by!(name: "Rails")
+other_user.tags.find_or_create_by!(name: "dev2のタグ")
+
+# 動画へのタグ付け（すでに付いていれば何もしない）
+{ "jOorxsNGCro" => [ claude_tag ], "ARWho4QGG9g" => [ claude_tag, rails_tag ], "b3IgM7OzKsM" => [ claude_tag, rails_tag ] }.each do |youtube_video_id, tags|
+  video = test_user.videos.find_by!(youtube_video_id: youtube_video_id)
+  tags.each { |tag| video.video_tags.find_or_create_by!(tag: tag) }
+end
+
+puts "seed: users=#{User.count}, categories=#{Category.count}, videos=#{Video.count}, tags=#{Tag.count}, video_tags=#{VideoTag.count}"

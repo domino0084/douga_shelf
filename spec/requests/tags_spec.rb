@@ -190,6 +190,18 @@ RSpec.describe "Tags", type: :request do
         expect(response.body).to include("タグ名は30文字以内で入力してください")
         expect(tag.reload.name).to eq "Claude"
       end
+
+      it "タグ名を変更すると、動画の表示にも反映される（#26 の完了条件）" do
+        video = create(:video, user: user)
+        video.tags = [ tag ]
+
+        patch_tag(tag, "Claude Code")
+        get videos_path
+        expect(response.body).to include("タグ：Claude Code")
+
+        get video_path(video)
+        expect(response.body).to include(">Claude Code</label>")
+      end
     end
   end
 
@@ -210,7 +222,7 @@ RSpec.describe "Tags", type: :request do
         get tags_path
         expect(response.body).to include(%(action="#{tag_path(tag)}"))
         expect(response.body).to include('name="_method" value="delete"')
-        expect(response.body).to include('data-turbo-confirm="タグ「Claude」を削除しますか？"')
+        expect(response.body).to include('data-turbo-confirm="タグ「Claude」を削除しますか？このタグは動画から外れます（動画は残ります）"')
       end
 
       it "自分のタグを削除すると、303 で一覧に移動し、一覧から消える" do
@@ -232,6 +244,17 @@ RSpec.describe "Tags", type: :request do
       it "存在しない ID は 404" do
         delete tag_path(0)
         expect(response).to have_http_status(:not_found)
+      end
+
+      it "動画に付いたタグを削除すると、動画からタグが外れ、動画は残る（#27 の完了条件）" do
+        video = create(:video, user: user, title: "タグ付きの動画")
+        video.tags = [ tag ]
+
+        expect { delete tag_path(tag) }.to change(VideoTag, :count).by(-1).and change(Video, :count).by(0)
+        expect(video.reload.tags).to be_empty
+
+        get videos_path
+        expect(response.body).to include("タグ付きの動画", "タグ：なし")
       end
     end
   end

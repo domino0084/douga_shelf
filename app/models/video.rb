@@ -1,6 +1,8 @@
 class Video < ApplicationRecord
   belongs_to :user
   belongs_to :category, optional: true
+  has_many :video_tags, dependent: :destroy
+  has_many :tags, -> { oldest_first }, through: :video_tags
 
   before_validation :set_attributes_from_url, on: :create
 
@@ -11,6 +13,7 @@ class Video < ApplicationRecord
   validates :title, length: { maximum: 255, message: "タイトルは255文字以内で入力してください" }
   validates :memo, length: { maximum: 1000, message: "備考は1000文字以内で入力してください" }
   validate :category_must_belong_to_user, if: :will_save_change_to_category_id?
+  validate :tags_must_belong_to_user
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
@@ -48,5 +51,13 @@ class Video < ApplicationRecord
     return if user.categories.exists?(id: category_id)
 
     errors.add(:category, "選択したカテゴリは設定できません")
+  end
+
+  # 自分のタグだけ付けられる（他人のタグはエラー。存在しない ID は tag_ids= の時点で 404 になる）
+  def tags_must_belong_to_user
+    return if user.nil?
+    return if tags.all? { |tag| tag.user_id == user_id }
+
+    errors.add(:tags, "選択したタグは設定できません")
   end
 end

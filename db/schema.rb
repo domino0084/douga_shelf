@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_224303) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_231924) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -219,6 +219,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_224303) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
+  create_table "video_tags", force: :cascade do |t|
+    t.bigint "video_id", null: false
+    t.bigint "tag_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["tag_id"], name: "index_video_tags_on_tag_id"
+    t.index ["video_id", "tag_id"], name: "index_video_tags_on_video_id_and_tag_id", unique: true
+  end
+
   create_table "videos", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "category_id"
@@ -246,6 +255,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_224303) do
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "tags", "users"
+  add_foreign_key "video_tags", "tags"
+  add_foreign_key "video_tags", "videos"
   add_foreign_key "videos", "categories"
   add_foreign_key "videos", "users"
 end

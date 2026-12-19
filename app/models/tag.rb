@@ -1,5 +1,7 @@
 class Tag < ApplicationRecord
   belongs_to :user
+  has_many :video_tags, dependent: :destroy
+  has_many :videos, through: :video_tags
 
   # 前後の空白（全角の空白も含む）を取り除く
   normalizes :name, with: ->(name) { name.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "") }

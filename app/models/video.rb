@@ -17,6 +17,14 @@ class Video < ApplicationRecord
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
+  # 絞り込み（#29）。値が空なら条件をかけない
+  scope :with_category, ->(category_id) { where(category_id: category_id) if category_id.present? }
+  # 選んだタグがすべて付いている動画（AND）。動画を1行1本のまま絞るため、video_tags のサブクエリにする
+  scope :with_all_tags, ->(tag_ids) {
+    ids = Array(tag_ids).compact_blank.uniq
+    where(id: VideoTag.where(tag_id: ids).group(:video_id).having("COUNT(*) = ?", ids.size).select(:video_id)) if ids.any?
+  }
+
   paginates_per 20
 
   # 画面から登録するときに oEmbed で動画の情報を入れる。取得できたら true を返す

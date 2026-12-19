@@ -18,10 +18,34 @@
   <%= f.submit "登録する" %>
 <% end %>
 
+<%# 絞り込み（#29）。条件は URL のパラメーターで送る（例：/videos?category_id=1&tag_ids[]=2） %>
+<%= form_with url: videos_path, method: :get do |f| %>
+  <%= f.label :category_id, "カテゴリ" %>
+  <%= f.collection_select :category_id, @categories, :id, :name, { include_blank: "すべて", selected: @category_id } %>
+  <% if @tags.any? %>
+    タグ
+    <% @tags.each do |tag| %>
+      <%= check_box_tag "tag_ids[]", tag.id, @tag_ids.include?(tag.id.to_s), id: "filter_tag_#{tag.id}" %><%= label_tag "filter_tag_#{tag.id}", tag.name %>
+    <% end %>
+  <% end %>
+  <%= f.submit "絞り込む", name: nil %>
+  <% if @filtering %>
+    <%= link_to "絞り込みを解除", videos_path %>
+  <% end %>
+<% end %>
+
 <% if @videos.empty? %>
-  <p>まだ動画が登録されていません。上のフォームから YouTube の URL を登録してください。</p>
+  <% if @filtering %>
+    <p>条件に一致する動画はありません。</p>
+  <% else %>
+    <p>まだ動画が登録されていません。上のフォームから YouTube の URL を登録してください。</p>
+  <% end %>
 <% else %>
-  <p>全 <%= @videos.total_count %> 件</p>
+  <% if @filtering %>
+    <p>該当 <%= @videos.total_count %> 件</p>
+  <% else %>
+    <p>全 <%= @videos.total_count %> 件</p>
+  <% end %>
   <ul>
     <% @videos.each do |video| %>
       <li id="<%= dom_id(video) %>">

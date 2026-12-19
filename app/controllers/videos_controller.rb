@@ -4,7 +4,9 @@ class VideosController < ApplicationController
   def index
     @video = Video.new
     set_videos
-    redirect_to videos_path if params[:page].present? && @videos.out_of_range?
+    set_categories
+    set_tags
+    redirect_to videos_path(category_id: @category_id, tag_ids: @tag_ids.presence) if params[:page].present? && @videos.out_of_range?
   end
 
   def show
@@ -20,6 +22,8 @@ class VideosController < ApplicationController
       redirect_to videos_path, notice: oembed_fetched ? "動画を登録しました" : "動画を登録しました（動画の情報を取得できなかったため、タイトルは URL にしました）"
     else
       set_videos
+      set_categories
+      set_tags
       render :index, status: :unprocessable_content
     end
   end
@@ -46,16 +50,26 @@ class VideosController < ApplicationController
     @video = Current.user.videos.find(params[:id])
   end
 
+  # 一覧の動画（絞り込みの条件があれば絞り込む。他人のカテゴリ・タグの ID は0件になる）
   def set_videos
-    @videos = Current.user.videos.recent.includes(:category, :tags).page(params[:page])
+    set_filter
+    @videos = Current.user.videos.with_category(@category_id).with_all_tags(@tag_ids).recent.includes(:category, :tags).page(params[:page])
   end
 
-  # 詳細画面のカテゴリの選択肢（自分のカテゴリだけを作成順で）
+  # 絞り込みの条件（URL のパラメーター）。形の違う値（配列のカテゴリなど）は取り除く
+  def set_filter
+    filter = params.slice(:category_id, :tag_ids).permit(:category_id, tag_ids: [])
+    @category_id = filter[:category_id].presence
+    @tag_ids = Array(filter[:tag_ids]).compact_blank
+    @filtering = @category_id.present? || @tag_ids.any?
+  end
+
+  # カテゴリの選択肢（詳細画面と、一覧の絞り込み。自分のカテゴリだけを作成順で）
   def set_categories
     @categories = Current.user.categories.oldest_first
   end
 
-  # 詳細画面のタグの選択肢（自分のタグだけを作成順で）
+  # タグの選択肢（詳細画面と、一覧の絞り込み。自分のタグだけを作成順で）
   def set_tags
     @tags = Current.user.tags.oldest_first
   end

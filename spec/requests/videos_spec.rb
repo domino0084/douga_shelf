@@ -121,6 +121,109 @@ RSpec.describe "Videos", type: :request do
         expect(response.body).to include("まだ動画が登録されていません")
       end
     end
+
+    context "絞り込み（ログイン中）" do
+      before { log_in(user) }
+
+      let(:ai) { create(:category, user: user, name: "AI") }
+      let(:programming) { create(:category, user: user, name: "プログラミング") }
+      let!(:claude) { create(:tag, user: user, name: "Claude") }
+      let!(:rails) { create(:tag, user: user, name: "Rails") }
+      let!(:beginner) { create(:tag, user: user, name: "入門") }
+      let!(:ai_beginner) { create(:video, user: user, title: "AIの入門動画", category: ai, tags: [ beginner ]) }
+      let!(:ai_claude) { create(:video, user: user, title: "AIのClaude動画", category: ai, tags: [ claude ]) }
+      let!(:rails_beginner) { create(:video, user: user, title: "Railsの入門動画", category: programming, tags: [ claude, rails, beginner ]) }
+      let!(:no_tag) { create(:video, user: user, title: "タグなしの動画") }
+
+      # 一覧に表示された動画のタイトル（タイトルのリンクの文字）
+      def listed_titles
+        response.body.scan(%r{<a href="/videos/\d+">([^<]+)</a>}).flatten
+      end
+
+      it "条件がなければ全件を表示し、「全 N 件」で、解除のリンクは出ない" do
+        get videos_path
+
+        expect(listed_titles).to contain_exactly("AIの入門動画", "AIのClaude動画", "Railsの入門動画", "タグなしの動画")
+        expect(response.body).to include("全 4 件")
+        expect(response.body).not_to include("絞り込みを解除")
+      end
+
+      it "カテゴリだけで絞り込め、選んだカテゴリが選択欄に残る" do
+        get videos_path(category_id: ai.id)
+
+        expect(listed_titles).to contain_exactly("AIの入門動画", "AIのClaude動画")
+        expect(response.body).to include("該当 2 件", "絞り込みを解除")
+        expect(response.body).to include(%(<option selected="selected" value="#{ai.id}">AI</option>))
+      end
+
+      it "タグだけで絞り込め、選んだタグにチェックが残る" do
+        get videos_path(tag_ids: [ beginner.id ])
+
+        expect(listed_titles).to contain_exactly("AIの入門動画", "Railsの入門動画")
+        expect(response.body).to include("該当 2 件")
+        expect(response.body).to include(%(id="filter_tag_#{beginner.id}" value="#{beginner.id}" checked="checked"))
+      end
+
+      it "カテゴリ「AI」×タグ「入門」を指定すると、両方に一致する動画だけが表示される（完了条件）" do
+        get videos_path(category_id: ai.id, tag_ids: [ "", beginner.id ])
+
+        expect(listed_titles).to eq [ "AIの入門動画" ]
+        expect(response.body).to include("該当 1 件")
+      end
+
+      it "タグを2つ選ぶと両方が付いた動画だけになり、その動画のタグはすべて表示される" do
+        get videos_path(tag_ids: [ claude.id, beginner.id ])
+
+        expect(listed_titles).to eq [ "Railsの入門動画" ]
+        expect(response.body).to include("タグ：Claude、Rails、入門")
+      end
+
+      it "一致する動画がなければ、条件に一致する動画がないことを表示する" do
+        get videos_path(category_id: ai.id, tag_ids: [ rails.id ])
+
+        expect(listed_titles).to be_empty
+        expect(response.body).to include("条件に一致する動画はありません", "絞り込みを解除")
+        expect(response.body).not_to include("まだ動画が登録されていません")
+      end
+
+      it "他のユーザーのカテゴリやタグを指定すると0件で、その名前も表示しない" do
+        other_category = create(:category, name: "他人のカテゴリ")
+        other_tag = create(:tag, name: "他人のタグ")
+
+        get videos_path(category_id: other_category.id)
+        expect(response.body).to include("条件に一致する動画はありません")
+        get videos_path(tag_ids: [ other_tag.id ])
+        expect(response.body).to include("条件に一致する動画はありません")
+        expect(response.body).not_to include("他人のカテゴリ", "他人のタグ")
+      end
+
+      it "数字でないカテゴリは0件、形の違うタグの値は条件にしない" do
+        get videos_path(category_id: "abc")
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("条件に一致する動画はありません")
+
+        get videos_path(tag_ids: "abc")
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("全 4 件")
+      end
+
+      it "21件以上のとき、ページ切り替えのリンクに条件が残り、2ページ目も絞り込まれる" do
+        20.times { create(:video, user: user, category: ai) }
+
+        get videos_path(category_id: ai.id)
+        expect(listed_titles.size).to eq 20
+        expect(response.body).to include("該当 22 件", %(href="/videos?category_id=#{ai.id}&amp;page=2"))
+
+        get videos_path(category_id: ai.id, page: 2)
+        expect(listed_titles).to contain_exactly("AIの入門動画", "AIのClaude動画")
+      end
+
+      it "範囲外のページを指定すると、条件を残して1ページ目にリダイレクトする" do
+        get videos_path(category_id: ai.id, tag_ids: [ beginner.id ], page: 9)
+
+        expect(response).to redirect_to(videos_path(category_id: ai.id, tag_ids: [ beginner.id ]))
+      end
+    end
   end
 
   describe "POST /videos" do

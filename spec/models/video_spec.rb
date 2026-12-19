@@ -129,4 +129,37 @@ RSpec.describe Video, type: :model do
       expect(video.errors.map(&:message)).to eq [ "選択したタグは設定できません" ]
     end
   end
+
+  describe "絞り込みのスコープ" do
+    let(:ai) { create(:category, user: user, name: "AI") }
+    let!(:claude) { create(:tag, user: user, name: "Claude") }
+    let!(:rails) { create(:tag, user: user, name: "Rails") }
+    let!(:ai_video) { create(:video, user: user, category: ai, tags: [ claude, rails ]) }
+    let!(:claude_video) { create(:video, user: user, tags: [ claude ]) }
+    let!(:plain_video) { create(:video, user: user) }
+
+    it "with_category はそのカテゴリの動画だけを返す" do
+      expect(user.videos.with_category(ai.id.to_s)).to eq [ ai_video ]
+    end
+
+    it "with_category は値が空なら絞り込まない" do
+      expect(user.videos.with_category("")).to contain_exactly(ai_video, claude_video, plain_video)
+    end
+
+    it "with_all_tags はタグが1つなら、そのタグが付いた動画を返す" do
+      expect(user.videos.with_all_tags([ claude.id.to_s ])).to contain_exactly(ai_video, claude_video)
+    end
+
+    it "with_all_tags はタグが2つなら、両方が付いた動画だけを返す（AND）" do
+      expect(user.videos.with_all_tags([ "", claude.id.to_s, rails.id.to_s ])).to eq [ ai_video ]
+    end
+
+    it "with_all_tags は値が空なら絞り込まない" do
+      expect(user.videos.with_all_tags([ "" ])).to contain_exactly(ai_video, claude_video, plain_video)
+    end
+
+    it "with_all_tags に他のユーザーのタグを指定すると0件" do
+      expect(user.videos.with_all_tags([ create(:tag).id.to_s ])).to be_empty
+    end
+  end
 end

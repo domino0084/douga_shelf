@@ -115,5 +115,18 @@ RSpec.describe Video, type: :model do
       expect(video).not_to be_valid
       expect(video.errors.map(&:message)).to eq [ "選択したカテゴリは設定できません" ]
     end
+
+    it "自分のタグなら付けられる" do
+      video = build(:video, user: user, tags: [ create(:tag, user: user) ])
+
+      expect(video).to be_valid
+    end
+
+    it "他のユーザーのタグは付けられない" do
+      video = build(:video, user: user, tags: [ create(:tag, user: user), create(:tag) ])
+
+      expect(video).not_to be_valid
+      expect(video.errors.map(&:message)).to eq [ "選択したタグは設定できません" ]
+    end
   end
 end

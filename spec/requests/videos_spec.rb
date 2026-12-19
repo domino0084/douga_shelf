@@ -328,7 +328,7 @@ RSpec.describe "Videos", type: :request do
 
           expect(response.body.scan("<option").size).to eq 3
           expect(response.body).to include('<option value="">未分類</option>', %(<option value="#{category.id}">AI</option>), ">健康</option>")
-          expect(response.body).not_to include("他人のカテゴリ", "で追加できます")
+          expect(response.body).not_to include("他人のカテゴリ", "カテゴリ画面</a>で追加できます")
         end
 
         it "カテゴリを設定すると、一覧にカテゴリ名が表示される（完了条件）" do
@@ -369,6 +369,68 @@ RSpec.describe "Videos", type: :request do
           expect(response).to have_http_status(:unprocessable_content)
           expect(response.body).to include("選択したカテゴリは設定できません")
           expect(video.reload.category_id).to be_nil
+        end
+      end
+
+      it "タグが0件なら、チェックボックスはなく、タグ画面へのリンクが出る" do
+        get video_path(video)
+
+        expect(response.body).not_to include('type="checkbox"')
+        expect(response.body).to include(%(<a href="#{tags_path}">タグ画面</a>で追加できます))
+      end
+
+      context "タグがある場合" do
+        let!(:claude) { create(:tag, user: user, name: "Claude") }
+        let!(:rails) { create(:tag, user: user, name: "Rails") }
+        let!(:other_tag) { create(:tag, name: "他人のタグ") }
+
+        it "チェックボックスに自分のタグだけが作成順に出る" do
+          get video_path(video)
+
+          expect(response.body.scan('type="checkbox"').size).to eq 2
+          expect(response.body.index(">Claude</label>")).to be < response.body.index(">Rails</label>")
+          expect(response.body).not_to include("他人のタグ", "タグ画面</a>で追加できます")
+        end
+
+        it "複数のタグを付けて保存すると、一覧にタグが表示される（完了条件）" do
+          patch_video(video, tag_ids: [ "", claude.id, rails.id ])
+
+          expect(response).to redirect_to(video_path(video))
+          expect(video.reload.tags).to eq [ claude, rails ]
+          follow_redirect!
+          expect(response.body.scan('checked="checked"').size).to eq 2
+
+          get videos_path
+          expect(response.body).to include("タグ：Claude、Rails")
+        end
+
+        it "タグを外して保存すると、一覧からも消える（完了条件）" do
+          video.tags = [ claude, rails ]
+          patch_video(video, tag_ids: [ "" ])
+
+          expect(response).to redirect_to(video_path(video))
+          expect(video.reload.tags).to be_empty
+
+          get videos_path
+          expect(response.body).to include("タグ：なし")
+        end
+
+        it "他のユーザーのタグは 422 になり、付け替えも取り消される" do
+          video.tags = [ claude ]
+          patch_video(video, tag_ids: [ "", other_tag.id ])
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response.body).to include("選択したタグは設定できません")
+          expect(response.body).not_to include("他人のタグ")
+          expect(video.reload.tags).to eq [ claude ]
+        end
+
+        it "存在しないタグの ID は 404 で、タグは変わらない" do
+          video.tags = [ claude ]
+          patch_video(video, tag_ids: [ "", 0 ])
+
+          expect(response).to have_http_status(:not_found)
+          expect(video.reload.tags).to eq [ claude ]
         end
       end
     end

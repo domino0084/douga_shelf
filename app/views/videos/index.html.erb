@@ -33,6 +33,7 @@
         <div><%= link_to video.title, video_path(video) %></div>
         <div><%= video.channel_name %></div>
         <div>カテゴリ：<%= video.category&.name || "未分類" %></div>
+        <div>タグ：<%= video.tags.map(&:name).join("、").presence || "なし" %></div>
         <div>登録日：<%= video.created_at.strftime("%Y/%m/%d") %></div>
       </li>
     <% end %>

@@ -25,7 +25,7 @@
     <% @tags.each do |tag| %>
       <li id="<%= dom_id(tag) %>">
         <%= link_to "編集", edit_tag_path(tag) %>
-        <%= button_to "削除", tag_path(tag), method: :delete, form: { style: "display:inline", data: { turbo_confirm: "タグ「#{tag.name}」を削除しますか？" } } %>
+        <%= button_to "削除", tag_path(tag), method: :delete, form: { style: "display:inline", data: { turbo_confirm: "タグ「#{tag.name}」を削除しますか？このタグは動画から外れます（動画は残ります）" } } %>
         <span><%= tag.name %></span>
       </li>
     <% end %>

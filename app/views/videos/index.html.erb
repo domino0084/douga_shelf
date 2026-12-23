@@ -18,8 +18,10 @@
   <%= f.submit "登録する" %>
 <% end %>
 
-<%# 絞り込み（#29）。条件は URL のパラメーターで送る（例：/videos?category_id=1&tag_ids[]=2） %>
+<%# 絞り込み（#29）とキーワード検索（#30）。条件は URL のパラメーターで送る（例：/videos?category_id=1&tag_ids[]=2） %>
 <%= form_with url: videos_path, method: :get do |f| %>
+  <%= f.label :keyword, "キーワード" %>
+  <%= f.search_field :keyword, value: @keyword, placeholder: "タイトル・備考" %>
   <%= f.label :category_id, "カテゴリ" %>
   <%= f.collection_select :category_id, @categories, :id, :name, { include_blank: "すべて", selected: @category_id } %>
   <% if @tags.any? %>

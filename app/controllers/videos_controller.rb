@@ -6,7 +6,7 @@ class VideosController < ApplicationController
     set_videos
     set_categories
     set_tags
-    redirect_to videos_path(category_id: @category_id, tag_ids: @tag_ids.presence) if params[:page].present? && @videos.out_of_range?
+    redirect_to videos_path(keyword: @keyword, category_id: @category_id, tag_ids: @tag_ids.presence) if params[:page].present? && @videos.out_of_range?
   end
 
   def show
@@ -53,15 +53,16 @@ class VideosController < ApplicationController
   # 一覧の動画（絞り込みの条件があれば絞り込む。他人のカテゴリ・タグの ID は0件になる）
   def set_videos
     set_filter
-    @videos = Current.user.videos.with_category(@category_id).with_all_tags(@tag_ids).recent.includes(:category, :tags).page(params[:page])
+    @videos = Current.user.videos.with_keyword(@keyword).with_category(@category_id).with_all_tags(@tag_ids).recent.includes(:category, :tags).page(params[:page])
   end
 
   # 絞り込みの条件（URL のパラメーター）。形の違う値（配列のカテゴリなど）は取り除く
   def set_filter
-    filter = params.slice(:category_id, :tag_ids).permit(:category_id, tag_ids: [])
+    filter = params.slice(:keyword, :category_id, :tag_ids).permit(:keyword, :category_id, tag_ids: [])
+    @keyword = filter[:keyword].to_s.squish.presence
     @category_id = filter[:category_id].presence
     @tag_ids = Array(filter[:tag_ids]).compact_blank
-    @filtering = @category_id.present? || @tag_ids.any?
+    @filtering = @keyword.present? || @category_id.present? || @tag_ids.any?
   end
 
   # カテゴリの選択肢（詳細画面と、一覧の絞り込み。自分のカテゴリだけを作成順で）

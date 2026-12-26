@@ -224,6 +224,90 @@ RSpec.describe "Videos", type: :request do
         expect(response).to redirect_to(videos_path(category_id: ai.id, tag_ids: [ beginner.id ]))
       end
     end
+
+    context "キーワード検索（ログイン中）" do
+      let(:ai) { create(:category, user: user, name: "AI") }
+      let(:beginner) { create(:tag, user: user, name: "入門") }
+
+      before do
+        create(:video, user: user, title: "環境構築の動画", memo: "検索用のメモ", category: ai, tags: [ beginner ])
+        create(:video, user: user, title: "検索用のタイトル", memo: nil)
+        create(:video, user: user, title: "関係のない動画", memo: nil)
+        log_in(user)
+      end
+
+      # 一覧に表示されている動画のタイトル
+      def listed_titles
+        response.body.scan(%r{<a href="/videos/\d+">([^<]+)</a>}).flatten
+      end
+
+      it "備考にだけ含まれる言葉でも見つかり、入力した言葉が欄に残る" do
+        get videos_path(keyword: "検索用のメモ")
+        expect(listed_titles).to eq([ "環境構築の動画" ])
+        expect(response.body).to include("該当 1 件", "絞り込みを解除", 'value="検索用のメモ"')
+      end
+
+      it "タイトルと備考のどちらに含まれる動画も表示する" do
+        get videos_path(keyword: "検索用")
+        expect(listed_titles).to contain_exactly("環境構築の動画", "検索用のタイトル")
+      end
+
+      it "カテゴリ・タグの絞り込みと同時に指定できる" do
+        get videos_path(keyword: "検索用", category_id: ai.id, tag_ids: [ "", beginner.id ])
+        expect(listed_titles).to eq([ "環境構築の動画" ])
+      end
+
+      it "全角の空白で区切っても、すべての語を含む動画だけを表示する" do
+        get videos_path(keyword: "環境　検索用")
+        expect(listed_titles).to eq([ "環境構築の動画" ])
+        expect(response.body).to include('value="環境 検索用"')
+      end
+
+      it "一致する動画がなければ、そのことを表示する" do
+        get videos_path(keyword: "見つからない言葉")
+        expect(response.body).to include("条件に一致する動画はありません。")
+        expect(response.body).not_to include("まだ動画が登録されていません")
+      end
+
+      it "% だけを入力しても全件にはならない" do
+        get videos_path(keyword: "%")
+        expect(listed_titles).to be_empty
+      end
+
+      it "空白だけなら絞り込まない" do
+        get videos_path(keyword: " 　 ")
+        expect(response.body).to include("全 3 件")
+        expect(response.body).not_to include("絞り込みを解除")
+      end
+
+      it "形の違う値（配列）は条件にしない" do
+        get videos_path(keyword: [ "検索用" ])
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("全 3 件")
+      end
+
+      it "他人の動画は表示しない" do
+        create(:video, user: create(:user), title: "検索用の他人の動画")
+        get videos_path(keyword: "検索用")
+        expect(listed_titles).to contain_exactly("環境構築の動画", "検索用のタイトル")
+      end
+
+      it "ページを切り替えてもキーワードが残る" do
+        22.times { |i| create(:video, user: user, title: format("ページ動画%02d", i + 1)) }
+        get videos_path(keyword: "ページ動画")
+        page2_path = videos_path(keyword: "ページ動画", page: 2)
+        expect(response.body).to include("該当 22 件", %(href="#{ERB::Util.html_escape(page2_path)}"))
+
+        get page2_path
+        expect(listed_titles.size).to eq(2)
+        expect(response.body).to include("該当 22 件", 'value="ページ動画"')
+      end
+
+      it "範囲外のページを指定すると、キーワードを残して1ページ目にリダイレクトする" do
+        get videos_path(keyword: "検索用", page: 9)
+        expect(response).to redirect_to(videos_path(keyword: "検索用"))
+      end
+    end
   end
 
   describe "POST /videos" do

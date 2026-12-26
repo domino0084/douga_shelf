@@ -24,6 +24,12 @@ class Video < ApplicationRecord
     ids = Array(tag_ids).compact_blank.uniq
     where(id: VideoTag.where(tag_id: ids).group(:video_id).having("COUNT(*) = ?", ids.size).select(:video_id)) if ids.any?
   }
+  # キーワード検索（#30）。空白（全角も）で区切った語が、すべてタイトルか備考に含まれる動画。大文字・小文字は区別しない
+  scope :with_keyword, ->(keyword) {
+    keyword.to_s.squish.split(" ").inject(all) do |videos, word|
+      videos.where("videos.title ILIKE :word OR videos.memo ILIKE :word", word: "%#{sanitize_sql_like(word)}%")
+    end
+  }
 
   paginates_per 20
 

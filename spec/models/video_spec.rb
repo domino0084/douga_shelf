@@ -162,4 +162,42 @@ RSpec.describe Video, type: :model do
       expect(user.videos.with_all_tags([ create(:tag).id.to_s ])).to be_empty
     end
   end
+
+  describe "キーワード検索のスコープ" do
+    let!(:title_video) { create(:video, user: user, title: "Rails入門", memo: nil) }
+    let!(:memo_video) { create(:video, user: user, title: "環境構築", memo: "railsの設定メモ") }
+    let!(:symbol_video) { create(:video, user: user, title: "達成率100%", memo: "snake_case") }
+    let!(:similar_video) { create(:video, user: user, title: "達成率100点", memo: "snakeXcase") }
+
+    it "タイトルか備考に含まれる動画を返す（大文字・小文字を区別しない）" do
+      expect(user.videos.with_keyword("RAILS")).to contain_exactly(title_video, memo_video)
+    end
+
+    it "備考にだけ含まれる言葉でも見つかる" do
+      expect(user.videos.with_keyword("設定メモ")).to contain_exactly(memo_video)
+    end
+
+    it "空白で区切ると、すべての語を含む動画を返す（タイトルと備考に分かれていてもよい）" do
+      expect(user.videos.with_keyword("環境 設定")).to contain_exactly(memo_video)
+    end
+
+    it "全角の空白や、前後の空白があっても同じ結果になる" do
+      expect(user.videos.with_keyword("　環境　　設定 ")).to contain_exactly(memo_video)
+    end
+
+    it "% と _ を普通の文字として検索する" do
+      expect(user.videos.with_keyword("100%")).to contain_exactly(symbol_video)
+      expect(user.videos.with_keyword("e_c")).to contain_exactly(symbol_video)
+    end
+
+    it "全角と半角は区別する" do
+      expect(user.videos.with_keyword("ＲＡＩＬＳ")).to be_empty
+    end
+
+    it "空や空白だけなら絞り込まない" do
+      [ nil, "", " 　 " ].each do |blank|
+        expect(user.videos.with_keyword(blank)).to contain_exactly(title_video, memo_video, symbol_video, similar_video)
+      end
+    end
+  end
 end

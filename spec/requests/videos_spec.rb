@@ -223,6 +223,59 @@ RSpec.describe "Videos", type: :request do
 
         expect(response).to redirect_to(videos_path(category_id: ai.id, tag_ids: [ beginner.id ]))
       end
+
+      it "「未分類」を選ぶとカテゴリのない動画だけが表示され、選択欄に残る（#31 の完了条件）" do
+        get videos_path(category_id: "none")
+
+        expect(listed_titles).to eq [ "タグなしの動画" ]
+        expect(response.body).to include("該当 1 件", "絞り込みを解除")
+        expect(response.body).to include('<option selected="selected" value="none">未分類</option>')
+      end
+
+      it "カテゴリの選択欄は、すべて・自分のカテゴリ・未分類の順に並ぶ" do
+        get videos_path
+
+        options = response.body.scan(%r{<option[^>]*>([^<]+)</option>}).flatten
+        expect(options).to eq [ "すべて", "AI", "プログラミング", "未分類" ]
+      end
+
+      it "「未分類」とキーワード・タグを同時に指定すると、すべてに一致する動画だけが表示される" do
+        create(:video, user: user, title: "未分類の検索用動画", tags: [ beginner ])
+        create(:video, user: user, title: "タグが違う検索用動画", tags: [ claude ])
+        create(:video, user: user, title: "キーワードが違う動画", tags: [ beginner ])
+        create(:video, user: user, title: "カテゴリがある検索用動画", category: ai, tags: [ beginner ])
+
+        get videos_path(keyword: "検索用", category_id: "none", tag_ids: [ "", beginner.id ])
+        expect(listed_titles).to eq [ "未分類の検索用動画" ]
+      end
+
+      it "「未分類」に一致する動画がなければ、条件に一致する動画がないことを表示する" do
+        get videos_path(category_id: "none", tag_ids: [ beginner.id ])
+
+        expect(listed_titles).to be_empty
+        expect(response.body).to include("条件に一致する動画はありません", "絞り込みを解除")
+      end
+
+      it "「未分類」が21件以上のとき、ページを切り替えても条件が残り、範囲外なら1ページ目に戻る" do
+        21.times { create(:video, user: user) }
+
+        get videos_path(category_id: "none")
+        expect(response.body).to include("該当 22 件", 'href="/videos?category_id=none&amp;page=2"')
+
+        get videos_path(category_id: "none", page: 2)
+        expect(listed_titles.size).to eq 2
+        expect(listed_titles).to include("タグなしの動画")
+
+        get videos_path(category_id: "none", page: 9)
+        expect(response).to redirect_to(videos_path(category_id: "none"))
+      end
+
+      it "「未分類」を選んでも、他のユーザーの動画は表示しない" do
+        create(:video, title: "他人の未分類の動画")
+
+        get videos_path(category_id: "none")
+        expect(listed_titles).to eq [ "タグなしの動画" ]
+      end
     end
 
     context "キーワード検索（ログイン中）" do

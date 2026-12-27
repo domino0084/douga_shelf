@@ -84,6 +84,12 @@ RSpec.describe "Categories", type: :request do
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include("カテゴリ名は50文字以内で入力してください")
       end
+
+      it "「未分類」という名前のカテゴリは追加できない" do
+        expect { post_category("未分類") }.not_to change(Category, :count)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("「未分類」はカテゴリ名に使えません")
+      end
     end
   end
 

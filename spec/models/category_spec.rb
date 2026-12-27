@@ -55,6 +55,18 @@ RSpec.describe Category, type: :model do
       expect(category).not_to be_valid
       expect(category.errors.map(&:message)).to eq [ "カテゴリ名は50文字以内で入力してください" ]
     end
+
+    it "「すべて」「未分類」は、前後に空白があっても無効（選択欄の項目と重なるため）" do
+      [ "すべて", "　未分類 " ].each do |name|
+        category = build(:category, user: user, name: name)
+        expect(category).not_to be_valid
+        expect(category.errors.map(&:message)).to eq [ "「#{category.name}」はカテゴリ名に使えません" ]
+      end
+    end
+
+    it "「未分類」を含むだけの名前なら有効" do
+      expect(build(:category, user: user, name: "未分類メモ")).to be_valid
+    end
   end
 
   describe ".oldest_first" do

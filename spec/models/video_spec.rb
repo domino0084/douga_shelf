@@ -146,6 +146,14 @@ RSpec.describe Video, type: :model do
       expect(user.videos.with_category("")).to contain_exactly(ai_video, claude_video, plain_video)
     end
 
+    it "uncategorized はカテゴリのない動画だけを返す" do
+      expect(user.videos.uncategorized).to contain_exactly(claude_video, plain_video)
+    end
+
+    it "with_category に「未分類」の値を渡すと、カテゴリのない動画だけを返す" do
+      expect(user.videos.with_category(Video::UNCATEGORIZED)).to contain_exactly(claude_video, plain_video)
+    end
+
     it "with_all_tags はタグが1つなら、そのタグが付いた動画を返す" do
       expect(user.videos.with_all_tags([ claude.id.to_s ])).to contain_exactly(ai_video, claude_video)
     end

@@ -1,4 +1,7 @@
 class Video < ApplicationRecord
+  # 絞り込みで「未分類」を選んだときに送る値（#31）。カテゴリの ID（数字）と重ならない文字列にする
+  UNCATEGORIZED = "none"
+
   belongs_to :user
   belongs_to :category, optional: true
   has_many :video_tags, dependent: :destroy
@@ -17,8 +20,16 @@ class Video < ApplicationRecord
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
-  # 絞り込み（#29）。値が空なら条件をかけない
-  scope :with_category, ->(category_id) { where(category_id: category_id) if category_id.present? }
+  # カテゴリのない動画（#31）
+  scope :uncategorized, -> { where(category_id: nil) }
+  # カテゴリの絞り込み（#29）。値が空なら条件をかけない。UNCATEGORIZED なら未分類の動画だけにする（#31）
+  scope :with_category, ->(category_id) {
+    if category_id == UNCATEGORIZED
+      uncategorized
+    elsif category_id.present?
+      where(category_id: category_id)
+    end
+  }
   # 選んだタグがすべて付いている動画（AND）。動画を1行1本のまま絞るため、video_tags のサブクエリにする
   scope :with_all_tags, ->(tag_ids) {
     ids = Array(tag_ids).compact_blank.uniq

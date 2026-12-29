@@ -4,7 +4,7 @@
 
 <%= form_with model: @tag do |f| %>
   <% if @tag.errors.any? %>
-    <ul style="color: red">
+    <ul class="errors">
       <% @tag.errors.each do |error| %>
         <li><%= error.message %></li>
       <% end %>

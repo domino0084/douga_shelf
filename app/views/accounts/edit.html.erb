@@ -1,8 +1,8 @@
 <h1>アカウント設定</h1>
-<%= tag.div(flash[:notice], style: "color:green") if flash[:notice] %>
+<%= tag.div(flash[:notice], class: "notice") if flash[:notice] %>
 
 <% if @user.errors.any? %>
-  <div style="color:red">
+  <div class="errors">
     <ul>
       <% @user.errors.full_messages.each do |message| %>
         <li><%= message %></li>

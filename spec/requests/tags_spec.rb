@@ -33,6 +33,14 @@ RSpec.describe "Tags", type: :request do
         expect(response.body).not_to include("他人のタグ")
       end
 
+      it "一覧はテーブルで、操作の列が左端にある（#67 の完了条件）" do
+        create(:tag, user: user, name: "Claude")
+
+        get tags_path
+        expect(response.body.scan(%r{<th[^>]*>([^<]+)</th>}).flatten).to eq %w[操作 タグ名]
+        expect(response.body.index(">編集</a>")).to be < response.body.index(">Claude</span>")
+      end
+
       it "タグが0件のときは案内の文を表示する" do
         get tags_path
         expect(response.body).to include("まだタグがありません")

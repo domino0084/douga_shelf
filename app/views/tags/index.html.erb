@@ -1,12 +1,12 @@
 <h1>タグ</h1>
 
 <% if notice %>
-  <p style="color: green"><%= notice %></p>
+  <p class="notice"><%= notice %></p>
 <% end %>
 
 <%= form_with model: @tag do |f| %>
   <% if @tag.errors.any? %>
-    <ul style="color: red">
+    <ul class="errors">
       <% @tag.errors.each do |error| %>
         <li><%= error.message %></li>
       <% end %>
@@ -21,13 +21,25 @@
 <% if @tags.empty? %>
   <p>まだタグがありません。上のフォームから追加してください。</p>
 <% else %>
-  <ul>
-    <% @tags.each do |tag| %>
-      <li id="<%= dom_id(tag) %>">
-        <%= link_to "編集", edit_tag_path(tag) %>
-        <%= button_to "削除", tag_path(tag), method: :delete, form: { style: "display:inline", data: { turbo_confirm: "タグ「#{tag.name}」を削除しますか？このタグは動画から外れます（動画は残ります）" } } %>
-        <span><%= tag.name %></span>
-      </li>
-    <% end %>
-  </ul>
+  <table class="list-table">
+    <thead>
+      <tr>
+        <th class="w-40">操作</th>
+        <th>タグ名</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @tags.each do |tag| %>
+        <tr id="<%= dom_id(tag) %>">
+          <td>
+            <div class="flex gap-2">
+              <%= link_to "編集", edit_tag_path(tag), class: "btn" %>
+              <%= button_to "削除", tag_path(tag), method: :delete, class: "btn btn-danger", form: { data: { turbo_confirm: "タグ「#{tag.name}」を削除しますか？このタグは動画から外れます（動画は残ります）" } } %>
+            </div>
+          </td>
+          <td><span><%= tag.name %></span></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
 <% end %>

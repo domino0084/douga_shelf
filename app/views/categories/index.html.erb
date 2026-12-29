@@ -1,12 +1,12 @@
 <h1>カテゴリ</h1>
 
 <% if notice %>
-  <p style="color: green"><%= notice %></p>
+  <p class="notice"><%= notice %></p>
 <% end %>
 
 <%= form_with model: @category do |f| %>
   <% if @category.errors.any? %>
-    <ul style="color: red">
+    <ul class="errors">
       <% @category.errors.each do |error| %>
         <li><%= error.message %></li>
       <% end %>
@@ -21,13 +21,25 @@
 <% if @categories.empty? %>
   <p>まだカテゴリがありません。上のフォームから追加してください。</p>
 <% else %>
-  <ul>
-    <% @categories.each do |category| %>
-      <li id="<%= dom_id(category) %>">
-        <%= link_to "編集", edit_category_path(category) %>
-        <%= button_to "削除", category_path(category), method: :delete, form: { style: "display:inline", data: { turbo_confirm: "カテゴリ「#{category.name}」を削除しますか？このカテゴリの動画は未分類になります" } } %>
-        <span><%= category.name %></span>
-      </li>
-    <% end %>
-  </ul>
+  <table class="list-table">
+    <thead>
+      <tr>
+        <th class="w-40">操作</th>
+        <th>カテゴリ名</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @categories.each do |category| %>
+        <tr id="<%= dom_id(category) %>">
+          <td>
+            <div class="flex gap-2">
+              <%= link_to "編集", edit_category_path(category), class: "btn" %>
+              <%= button_to "削除", category_path(category), method: :delete, class: "btn btn-danger", form: { data: { turbo_confirm: "カテゴリ「#{category.name}」を削除しますか？このカテゴリの動画は未分類になります" } } %>
+            </div>
+          </td>
+          <td><span><%= category.name %></span></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
 <% end %>

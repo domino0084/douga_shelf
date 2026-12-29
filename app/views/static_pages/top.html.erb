@@ -1,17 +1,17 @@
 <% content_for :title, "DougaShelf" %>
 
-<section>
+<section class="space-y-4">
   <h1>DougaShelf</h1>
   <p>YouTube動画を、URLを貼るだけで登録して整理できるサービスです。</p>
 
-  <ul>
+  <ul class="list-disc space-y-1 pl-6">
     <li>URLを貼るだけで、タイトル・チャンネル名・サムネイルを自動で取得します</li>
     <li>カテゴリとタグで整理し、組み合わせて絞り込めます</li>
     <li>フリーワード検索で、見たい動画をすぐに見つけられます</li>
   </ul>
 
-  <p>
-    <%= link_to "新規登録", new_user_path %>
-    <%= link_to "ログイン", new_session_path %>
+  <p class="flex gap-2">
+    <%= link_to "新規登録", new_user_path, class: "btn border-blue-600 bg-blue-600 text-white hover:bg-blue-700 hover:text-white" %>
+    <%= link_to "ログイン", new_session_path, class: "btn" %>
   </p>
 </section>

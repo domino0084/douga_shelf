@@ -4,7 +4,7 @@
 
 <%= form_with model: @category do |f| %>
   <% if @category.errors.any? %>
-    <ul style="color: red">
+    <ul class="errors">
       <% @category.errors.each do |error| %>
         <li><%= error.message %></li>
       <% end %>

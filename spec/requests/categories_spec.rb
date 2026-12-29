@@ -33,6 +33,14 @@ RSpec.describe "Categories", type: :request do
         expect(response.body).not_to include("他人のカテゴリ")
       end
 
+      it "一覧はテーブルで、操作の列が左端にある（#67 の完了条件）" do
+        create(:category, user: user, name: "AI")
+
+        get categories_path
+        expect(response.body.scan(%r{<th[^>]*>([^<]+)</th>}).flatten).to eq %w[操作 カテゴリ名]
+        expect(response.body.index(">編集</a>")).to be < response.body.index(">AI</span>")
+      end
+
       it "カテゴリが0件のときは案内の文を表示する" do
         get categories_path
         expect(response.body).to include("まだカテゴリがありません")

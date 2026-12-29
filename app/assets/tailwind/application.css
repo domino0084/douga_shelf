@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+/* 全画面に共通の土台（#67）。何も指定しないタグの見た目を決める */
+@layer base {
+  h1 {
+    @apply text-2xl font-bold;
+  }
+
+  h2 {
+    @apply text-lg font-bold;
+  }
+
+  main a {
+    @apply text-blue-700 underline hover:text-blue-900;
+  }
+
+  main form > div + div {
+    @apply mt-3;
+  }
+
+  /* 入力欄（送信ボタン・チェックボックス・画面に出ない項目は除く） */
+  input:not([type="submit"], [type="checkbox"], [type="hidden"]),
+  select,
+  textarea {
+    @apply max-w-full rounded border border-gray-400 bg-white px-2 py-1.5;
+  }
+
+  /* 長い名前のカテゴリがあっても、選択欄が広がりすぎないようにする */
+  select {
+    @apply w-60;
+  }
+
+  /* メールアドレスとパスワードの入力欄 */
+  input[type="email"],
+  input[type="password"] {
+    @apply w-80;
+  }
+
+  /* フォームの送信ボタン（登録する・追加する・保存するなど） */
+  input[type="submit"] {
+    @apply cursor-pointer rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700;
+  }
+}
+
+/* 名前（クラス）を付けて使う部品（#67） */
+@layer components {
+  /* ふつうのボタン。リンクにも使える */
+  .btn,
+  main button {
+    @apply inline-block cursor-pointer rounded border border-gray-400 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 no-underline hover:bg-gray-100 hover:text-gray-900;
+  }
+
+  /* 削除ボタン */
+  .btn-danger {
+    @apply border-red-400 text-red-700 hover:bg-red-50 hover:text-red-800;
+  }
+
+  /* ヘッダーのリンク */
+  .nav-link {
+    @apply text-slate-200 hover:text-white hover:underline;
+  }
+
+  /* 完了のお知らせ */
+  .notice {
+    @apply rounded border border-green-300 bg-green-50 px-3 py-2 text-green-800;
+  }
+
+  /* エラーの表示 */
+  .errors {
+    @apply mb-3 rounded border border-red-300 bg-red-50 px-3 py-2 text-red-700;
+  }
+
+  /* 一覧のテーブル */
+  .list-table {
+    @apply w-full border border-gray-300 bg-white text-left text-sm;
+
+    th {
+      @apply bg-slate-200 px-3 py-2 font-bold whitespace-nowrap text-slate-700;
+    }
+
+    td {
+      @apply border-t border-gray-300 px-3 py-2;
+    }
+  }
+
+  /* エラーのとき Rails が入力欄を囲む div。囲みをないものとして扱い、並びが崩れないようにする */
+  .field_with_errors {
+    @apply contents;
+
+    input,
+    select,
+    textarea {
+      @apply border-red-500 bg-red-50;
+    }
+  }
+}

@@ -1,12 +1,12 @@
 <h1>動画一覧</h1>
 
 <% if notice %>
-  <p style="color: green"><%= notice %></p>
+  <p class="notice"><%= notice %></p>
 <% end %>
 
 <%= form_with model: @video, url: videos_path do |f| %>
   <% if @video.errors.any? %>
-    <ul style="color: red">
+    <ul class="errors">
       <% @video.errors.each do |error| %>
         <li><%= error.message %></li>
       <% end %>

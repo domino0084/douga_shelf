@@ -44,5 +44,14 @@ RSpec.describe "Users", type: :request do
         expect(response.body).to include("Password is too short")
       end
     end
+
+    context "確認用のパスワードが一致しないとき" do
+      it "ユーザーは増えず、エラーを表示する" do
+        params = { user: { email_address: "new@example.com", password: "password", password_confirmation: "different" } }
+        expect { post users_path, params: params }.not_to change(User, :count)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body.at_css(".errors").text).to include("Password confirmation doesn't match Password")
+      end
+    end
   end
 end

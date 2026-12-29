@@ -168,7 +168,7 @@ RSpec.describe "Categories", type: :request do
         expect(response.body).to include(">AI入門</span>")
 
         get videos_path
-        expect(response.body).to include("カテゴリ：AI入門")
+        expect(video_cell(video, "カテゴリ")).to eq "AI入門"
         get video_path(video)
         expect(response.body).to include(%(<option selected="selected" value="#{category.id}">AI入門</option>))
       end
@@ -249,11 +249,9 @@ RSpec.describe "Categories", type: :request do
         expect(video.reload.category_id).to be_nil
 
         get videos_path
-        expect(response.body).to include("カテゴリ：未分類")
-        expect(response.body).not_to include("カテゴリ：AI")
+        expect(video_cell(video, "カテゴリ")).to eq "未分類"
         get video_path(video)
-        expect(response.body).to include(%(<option value="">未分類</option>))
-        expect(response.body).not_to include(%(selected="selected"))
+        expect(response.body).to include(%(<option selected="selected" value="">未分類</option>))
       end
 
       it "他人のカテゴリは 404 で、削除しない" do

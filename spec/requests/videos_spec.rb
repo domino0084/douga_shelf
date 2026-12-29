@@ -46,14 +46,26 @@ RSpec.describe "Videos", type: :request do
                                channel_name: "確認チャンネル", created_at: Time.utc(2026, 11, 30, 16, 0))
         get videos_path
         expect(response.body).to include(video.thumbnail_url, "表示確認の動画", "確認チャンネル",
-                                         "カテゴリ：AI", "登録日：2026/12/01")
+                                         "2026/12/01")
+        expect(video_cell(video, "カテゴリ")).to eq "AI"
       end
 
       it "カテゴリがなければ未分類、サムネイルがなければ No Image と表示する" do
         # 登録時はサムネイルが自動で入るので、登録後に空にする
         create(:video, user: user, category: nil).update!(thumbnail_url: nil)
         get videos_path
-        expect(response.body).to include("カテゴリ：未分類", "No Image")
+        expect(video_cell(user.videos.sole, "カテゴリ")).to eq "未分類"
+        expect(video_cell(user.videos.sole, "サムネイル")).to eq "No Image"
+      end
+
+      it "一覧はテーブルで、詳細と削除のボタンの列が左端にある（#67 の完了条件）" do
+        video = create(:video, user: user, title: "削除ボタンの動画")
+        get videos_path
+
+        headings = response.parsed_body.css("table.list-table th").map { |th| th.text.strip }
+        expect(headings).to eq %w[操作 サムネイル タイトル・チャンネル カテゴリ タグ 登録日]
+        expect(video_cell(video, "操作")).to eq "詳細 削除"
+        expect(response.body).to include('data-turbo-confirm="動画「削除ボタンの動画」を削除しますか？"')
       end
     end
 
@@ -67,9 +79,9 @@ RSpec.describe "Videos", type: :request do
         end
       end
 
-      # 一覧に表示された動画の件数（各動画の <li id="video_..."> を数える）
+      # 一覧に表示された動画の件数（各動画の <tr id="video_..."> を数える）
       def listed_count
-        response.body.scan('<li id="video_').size
+        response.body.scan('<tr id="video_').size
       end
 
       it "21件のとき、1ページ目には新しい20件と全件数を表示し、一番古い動画は表示しない" do
@@ -175,7 +187,7 @@ RSpec.describe "Videos", type: :request do
         get videos_path(tag_ids: [ claude.id, beginner.id ])
 
         expect(listed_titles).to eq [ "Railsの入門動画" ]
-        expect(response.body).to include("タグ：Claude、Rails、入門")
+        expect(video_cell(rails_beginner, "タグ")).to eq "Claude、Rails、入門"
       end
 
       it "一致する動画がなければ、条件に一致する動画がないことを表示する" do
@@ -555,7 +567,7 @@ RSpec.describe "Videos", type: :request do
         get video_path(video)
 
         expect(response.body.scan("<option").size).to eq 1
-        expect(response.body).to include('<option value="">未分類</option>', %(<a href="#{categories_path}">カテゴリ画面</a>で追加できます))
+        expect(response.body).to include('<option selected="selected" value="">未分類</option>', %(<a href="#{categories_path}">カテゴリ画面</a>で追加できます))
       end
 
       context "カテゴリがある場合" do
@@ -567,7 +579,9 @@ RSpec.describe "Videos", type: :request do
           get video_path(video)
 
           expect(response.body.scan("<option").size).to eq 3
-          expect(response.body).to include('<option value="">未分類</option>', %(<option value="#{category.id}">AI</option>), ">健康</option>")
+          expect(response.body).to include('<option selected="selected" value="">未分類</option>', %(<option value="#{category.id}">AI</option>), ">健康</option>")
+          options = response.body.scan(%r{<option[^>]*>([^<]+)</option>}).flatten
+          expect(options).to eq [ "AI", "健康", "未分類" ]
           expect(response.body).not_to include("他人のカテゴリ", "カテゴリ画面</a>で追加できます")
         end
 
@@ -580,7 +594,7 @@ RSpec.describe "Videos", type: :request do
           expect(response.body).to include("動画を更新しました", %(<option selected="selected" value="#{category.id}">AI</option>))
 
           get videos_path
-          expect(response.body).to include("カテゴリ：AI")
+          expect(video_cell(video, "カテゴリ")).to eq "AI"
         end
 
         it "「未分類」を選ぶとカテゴリが外れる（完了条件）" do
@@ -591,7 +605,7 @@ RSpec.describe "Videos", type: :request do
           expect(video.reload.category_id).to be_nil
 
           get videos_path
-          expect(response.body).to include("カテゴリ：未分類")
+          expect(video_cell(video, "カテゴリ")).to eq "未分類"
         end
 
         it "他のユーザーのカテゴリは 422 になり、設定されない" do
@@ -608,6 +622,7 @@ RSpec.describe "Videos", type: :request do
 
           expect(response).to have_http_status(:unprocessable_content)
           expect(response.body).to include("選択したカテゴリは設定できません")
+          expect(response.body).to include('<option selected="selected" value="">未分類</option>')
           expect(video.reload.category_id).to be_nil
         end
       end
@@ -641,7 +656,7 @@ RSpec.describe "Videos", type: :request do
           expect(response.body.scan('checked="checked"').size).to eq 2
 
           get videos_path
-          expect(response.body).to include("タグ：Claude、Rails")
+          expect(video_cell(video, "タグ")).to eq "Claude、Rails"
         end
 
         it "タグを外して保存すると、一覧からも消える（完了条件）" do
@@ -652,7 +667,7 @@ RSpec.describe "Videos", type: :request do
           expect(video.reload.tags).to be_empty
 
           get videos_path
-          expect(response.body).to include("タグ：なし")
+          expect(video_cell(video, "タグ")).to eq "なし"
         end
 
         it "他のユーザーのタグは 422 になり、付け替えも取り消される" do
@@ -714,6 +729,34 @@ RSpec.describe "Videos", type: :request do
       it "存在しない ID は 404 になる" do
         expect { delete video_path(0) }.not_to change(Video, :count)
         expect(response).to have_http_status(:not_found)
+      end
+
+      it "一覧の削除ボタンは、絞り込みの条件とページを一緒に送る" do
+        tag = create(:tag, user: user)
+        create_list(:video, 21, user: user, title: "条件付きの動画", tags: [ tag ])
+        get videos_path(keyword: "条件付き", category_id: "none", tag_ids: [ "", tag.id ], page: 2)
+
+        fields = response.parsed_body.css("table.list-table form input[type=hidden]").to_h { |input| [ input["name"], input["value"] ] }
+        expect(fields).to include("keyword" => "条件付き", "category_id" => "none", "tag_ids[]" => tag.id.to_s, "page" => "2")
+      end
+
+      it "一覧から削除すると、絞り込みの条件とページを保って一覧に戻る" do
+        create_list(:video, 21, user: user)
+        delete video_path(video), params: { category_id: "none", page: 2 }
+
+        expect(response).to redirect_to(videos_path(category_id: "none", page: 2))
+        follow_redirect!
+        expect(response.body).to include("動画を削除しました", "該当 21 件")
+      end
+
+      it "最後のページの動画がなくなると、条件を残して1ページ目に戻り、お知らせも表示する" do
+        create_list(:video, 20, user: user)
+        delete video_path(video), params: { category_id: "none", page: 2 }
+        follow_redirect!
+
+        expect(response).to redirect_to(videos_path(category_id: "none"))
+        follow_redirect!
+        expect(response.body).to include("動画を削除しました", "該当 20 件")
       end
     end
   end

@@ -205,7 +205,7 @@ RSpec.describe "Tags", type: :request do
 
         patch_tag(tag, "Claude Code")
         get videos_path
-        expect(response.body).to include("タグ：Claude Code")
+        expect(video_cell(video, "タグ")).to eq "Claude Code"
 
         get video_path(video)
         expect(response.body).to include(">Claude Code</label>")
@@ -262,7 +262,8 @@ RSpec.describe "Tags", type: :request do
         expect(video.reload.tags).to be_empty
 
         get videos_path
-        expect(response.body).to include("タグ付きの動画", "タグ：なし")
+        expect(response.body).to include("タグ付きの動画")
+        expect(video_cell(video, "タグ")).to eq "なし"
       end
     end
   end

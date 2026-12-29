@@ -19,15 +19,17 @@
 <% end %>
 
 <%# 絞り込み（#29）とキーワード検索（#30）。条件は URL のパラメーターで送る（未分類は category_id=none。例：/videos?category_id=1&tag_ids[]=2） %>
-<%= form_with url: videos_path, method: :get do |f| %>
+<%= form_with url: videos_path, method: :get, class: "flex flex-wrap items-center gap-3 rounded border border-gray-300 bg-white p-3" do |f| %>
   <%= f.label :keyword, "キーワード" %>
   <%= f.search_field :keyword, value: @keyword, placeholder: "タイトル・備考" %>
   <%= f.label :category_id, "カテゴリ" %>
   <%= f.select :category_id, @categories.pluck(:name, :id) + [ [ "未分類", Video::UNCATEGORIZED ] ], { include_blank: "すべて", selected: @category_id } %>
   <% if @tags.any? %>
-    タグ
+    <span>タグ</span>
     <% @tags.each do |tag| %>
-      <%= check_box_tag "tag_ids[]", tag.id, @tag_ids.include?(tag.id.to_s), id: "filter_tag_#{tag.id}" %><%= label_tag "filter_tag_#{tag.id}", tag.name %>
+      <span class="flex items-center gap-1">
+        <%= check_box_tag "tag_ids[]", tag.id, @tag_ids.include?(tag.id.to_s), id: "filter_tag_#{tag.id}" %><%= label_tag "filter_tag_#{tag.id}", tag.name %>
+      </span>
     <% end %>
   <% end %>
   <%= f.submit "絞り込む", name: nil %>
@@ -48,21 +50,44 @@
   <% else %>
     <p>全 <%= @videos.total_count %> 件</p>
   <% end %>
-  <ul>
-    <% @videos.each do |video| %>
-      <li id="<%= dom_id(video) %>">
-        <% if video.thumbnail_url.present? %>
-          <%= link_to image_tag(video.thumbnail_url, alt: video.title, width: 160, loading: "lazy"), video_path(video) %>
-        <% else %>
-          <span>No Image</span>
-        <% end %>
-        <div><%= link_to video.title, video_path(video) %></div>
-        <div><%= video.channel_name %></div>
-        <div>カテゴリ：<%= video.category&.name || "未分類" %></div>
-        <div>タグ：<%= video.tags.map(&:name).join("、").presence || "なし" %></div>
-        <div>登録日：<%= video.created_at.strftime("%Y/%m/%d") %></div>
-      </li>
-    <% end %>
-  </ul>
+  <table class="list-table">
+    <thead>
+      <tr>
+        <th>操作</th>
+        <th>サムネイル</th>
+        <th>タイトル・チャンネル</th>
+        <th>カテゴリ</th>
+        <th>タグ</th>
+        <th>登録日</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @videos.each do |video| %>
+        <% category_name = video.category&.name || "未分類" %>
+        <tr id="<%= dom_id(video) %>">
+          <td>
+            <div class="flex gap-2 whitespace-nowrap">
+              <%= link_to "詳細", video_path(video), class: "btn" %>
+              <%= button_to "削除", video_path(video), method: :delete, class: "btn btn-danger", params: filter_params.merge(page: @page).compact, form: { data: { turbo_confirm: "動画「#{video.title}」を削除しますか？" } } %>
+            </div>
+          </td>
+          <td>
+            <% if video.thumbnail_url.present? %>
+              <%= link_to image_tag(video.thumbnail_url, alt: video.title, loading: "lazy", class: "aspect-video w-full rounded object-cover"), video_path(video), class: "block w-32" %>
+            <% else %>
+              <span class="flex aspect-video w-32 items-center justify-center rounded bg-gray-200 text-xs text-gray-600">No Image</span>
+            <% end %>
+          </td>
+          <td class="wrap-anywhere">
+            <div class="text-base"><%= link_to video.title, video_path(video) %></div>
+            <div class="text-gray-600"><%= video.channel_name %></div>
+          </td>
+          <td><span class="block max-w-40 truncate" title="<%= category_name %>"><%= category_name %></span></td>
+          <td><div class="max-w-40 wrap-anywhere"><%= video.tags.map(&:name).join("、").presence || "なし" %></div></td>
+          <td class="whitespace-nowrap"><%= video.created_at.strftime("%Y/%m/%d") %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
   <%= paginate @videos %>
 <% end %>

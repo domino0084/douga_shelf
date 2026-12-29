@@ -93,4 +93,17 @@
       @apply border-red-500 bg-red-50;
     }
   }
+
+  /* ページ切り替え（Kaminari が付ける名前） */
+  .pagination {
+    @apply flex flex-wrap items-center gap-2 text-sm;
+
+    a {
+      @apply inline-block rounded border border-gray-400 bg-white px-3 py-1.5 text-gray-700 no-underline hover:bg-gray-100;
+    }
+
+    .current {
+      @apply rounded border border-blue-600 bg-blue-600 px-3 py-1.5 font-bold text-white;
+    }
+  }
 }

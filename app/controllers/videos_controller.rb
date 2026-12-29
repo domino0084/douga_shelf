@@ -1,12 +1,16 @@
 class VideosController < ApplicationController
   before_action :set_video, only: %i[show update destroy]
+  helper_method :filter_params
 
   def index
     @video = Video.new
     set_videos
     set_categories
     set_tags
-    redirect_to videos_path(keyword: @keyword, category_id: @category_id, tag_ids: @tag_ids.presence) if params[:page].present? && @videos.out_of_range?
+    return unless params[:page].present? && @videos.out_of_range?
+
+    flash.keep # 最後のページの動画を全部削除したときも、移動先でお知らせを表示する（#67）
+    redirect_to videos_path(filter_params)
   end
 
   def show
@@ -38,9 +42,11 @@ class VideosController < ApplicationController
     end
   end
 
+  # 一覧から削除したときは、絞り込みの条件とページを保って一覧に戻る（#67）。詳細画面からは条件が送られないので、ふつうの一覧に戻る
   def destroy
+    set_filter
     @video.destroy!
-    redirect_to videos_path, notice: "動画を削除しました", status: :see_other
+    redirect_to videos_path(filter_params.merge(page: @page).compact), notice: "動画を削除しました", status: :see_other
   end
 
   private
@@ -58,11 +64,17 @@ class VideosController < ApplicationController
 
   # 絞り込みの条件（URL のパラメーター）。形の違う値（配列のカテゴリなど）は取り除く
   def set_filter
-    filter = params.slice(:keyword, :category_id, :tag_ids).permit(:keyword, :category_id, tag_ids: [])
+    filter = params.slice(:keyword, :category_id, :tag_ids, :page).permit(:keyword, :category_id, :page, tag_ids: [])
     @keyword = filter[:keyword].to_s.squish.presence
     @category_id = filter[:category_id].presence
     @tag_ids = Array(filter[:tag_ids]).compact_blank
+    @page = filter[:page].presence
     @filtering = @keyword.present? || @category_id.present? || @tag_ids.any?
+  end
+
+  # 一覧の URL に付ける絞り込みの条件（指定のないものは除く）
+  def filter_params
+    { keyword: @keyword, category_id: @category_id, tag_ids: @tag_ids.presence }.compact
   end
 
   # カテゴリの選択肢（詳細画面と、一覧の絞り込み。自分のカテゴリだけを作成順で）

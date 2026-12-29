@@ -16,11 +16,26 @@ RSpec.describe "Sessions", type: :request do
         post session_path, params: { email_address: user.email_address, password: "password" }
         expect(response).to redirect_to(videos_path)
       end
+
+      it "ログイン前に開こうとしたページがあれば、ログイン後にそのページへ移動する" do
+        get categories_path
+        post session_path, params: { email_address: user.email_address, password: "password" }
+        expect(response).to redirect_to(categories_path)
+      end
     end
 
     context "パスワードが間違っているとき" do
       it "ログイン画面にリダイレクトする" do
         post session_path, params: { email_address: user.email_address, password: "wrong_password" }
+        expect(response).to redirect_to(new_session_path)
+      end
+
+      it "エラーを表示し、ログインしていないままになる" do
+        post session_path, params: { email_address: user.email_address, password: "wrong_password" }
+        follow_redirect!
+        expect(response.body).to include("Try another email address or password.")
+
+        get videos_path
         expect(response).to redirect_to(new_session_path)
       end
     end

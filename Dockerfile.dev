@@ -1,7 +1,7 @@
 FROM ruby:3.4
 
 RUN apt-get update -qq \
-  && apt-get install -y --no-install-recommends postgresql-client libpq-dev \
+  && apt-get install -y --no-install-recommends postgresql-client libpq-dev chromium chromium-driver fonts-ipafont-gothic \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

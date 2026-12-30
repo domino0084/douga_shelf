@@ -78,4 +78,11 @@ Rails.application.configure do
 
   # Docker の内部ネットワークからのアクセスでも Web Console を使えるようにする
   config.web_console.allowed_ips = [ "172.16.0.0/12", "192.168.0.0/16" ]
+
+  # N+1 と使っていない includes を、画面の左下と Rails のログで知らせる（#34）
+  config.after_initialize do
+    Bullet.enable = true
+    Bullet.add_footer = true
+    Bullet.rails_logger = true
+  end
 end

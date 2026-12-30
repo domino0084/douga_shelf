@@ -59,6 +59,9 @@ group :development, :test do
   # Testing framework [https://github.com/rspec/rspec-rails]
   gem "rspec-rails"
   gem "factory_bot_rails"
+
+  # Detect N+1 queries and unused eager loading [https://github.com/flyerhzm/bullet]
+  gem "bullet"
 end
 
 group :development do

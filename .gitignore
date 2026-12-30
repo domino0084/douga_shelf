@@ -36,3 +36,6 @@
 # Ignore the CSS built by Tailwind.
 /app/assets/builds/*
 !/app/assets/builds/.keep
+
+# Ignore test coverage reports.
+/coverage/

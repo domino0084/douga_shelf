@@ -35,6 +35,13 @@ RSpec.describe Video, type: :model do
   end
 
   describe "バリデーション" do
+    it "ユーザーがなければ無効" do
+      video = build(:video, user: nil)
+
+      expect(video).not_to be_valid
+      expect(video.errors[:user]).to be_present
+    end
+
     it "URL が空なら無効" do
       video = user.videos.build(url: "")
 

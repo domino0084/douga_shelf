@@ -24,7 +24,8 @@
   <%= f.search_field :keyword, value: @keyword, placeholder: "タイトル・備考" %>
   <%= f.label :category_id, "カテゴリ" %>
   <%= f.select :category_id, @categories.pluck(:name, :id) + [ [ "未分類", Video::UNCATEGORIZED ] ], { include_blank: "すべて", selected: @category_id } %>
-  <% if @tags.any? %>
+  <%# present? は全部読んでから調べる（any? は、あるかを調べるだけの SQL が1回増える。#34） %>
+  <% if @tags.present? %>
     <span>タグ</span>
     <% @tags.each do |tag| %>
       <span class="flex items-center gap-1">
@@ -38,7 +39,8 @@
   <% end %>
 <% end %>
 
-<% if @videos.empty? %>
+<%# blank? も同じ理由（empty? は SQL が1回増える。#34） %>
+<% if @videos.blank? %>
   <% if @filtering %>
     <p>条件に一致する動画はありません。</p>
   <% else %>

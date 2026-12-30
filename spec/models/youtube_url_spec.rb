@@ -34,6 +34,7 @@ RSpec.describe YoutubeUrl do
         "https://www.youtube.com/@channel",
         "https://www.youtube.com/playlist?list=PLxxxx",
         "https://www.youtube.com/watch?v=short",
+        "https://www.youtube.com/watch",
         "https://youtu.be/"
       ].each do |url|
         it "#{url.inspect} は nil を返す" do

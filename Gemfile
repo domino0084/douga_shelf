@@ -73,4 +73,7 @@ group :test do
 
   # Stub HTTP requests in tests [https://github.com/bblimke/webmock]
   gem "webmock"
+
+  # Measure test coverage [https://github.com/simplecov-ruby/simplecov]
+  gem "simplecov", require: false
 end

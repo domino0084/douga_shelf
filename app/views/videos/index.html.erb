@@ -5,13 +5,7 @@
 <% end %>
 
 <%= form_with model: @video, url: videos_path do |f| %>
-  <% if @video.errors.any? %>
-    <ul class="errors">
-      <% @video.errors.each do |error| %>
-        <li><%= error.message %></li>
-      <% end %>
-    </ul>
-  <% end %>
+  <%= render "shared/errors", record: @video %>
 
   <%= f.label :url, "YouTube の URL" %>
   <%= f.url_field :url, required: true, placeholder: "https://www.youtube.com/watch?v=...", size: 50 %>
@@ -21,33 +15,33 @@
 <%# 絞り込み（#29）とキーワード検索（#30）。条件は URL のパラメーターで送る（未分類は category_id=none。例：/videos?category_id=1&tag_ids[]=2） %>
 <%= form_with url: videos_path, method: :get, class: "flex flex-wrap items-center gap-3 rounded border border-gray-300 bg-white p-3" do |f| %>
   <%= f.label :keyword, "キーワード" %>
-  <%= f.search_field :keyword, value: @keyword, placeholder: "タイトル・備考" %>
+  <%= f.search_field :keyword, value: @filter.keyword, placeholder: "タイトル・備考" %>
   <%= f.label :category_id, "カテゴリ" %>
-  <%= f.select :category_id, @categories.pluck(:name, :id) + [ [ "未分類", Video::UNCATEGORIZED ] ], { include_blank: "すべて", selected: @category_id } %>
+  <%= f.select :category_id, @categories.pluck(:name, :id) + [ [ "未分類", Video::UNCATEGORIZED ] ], { include_blank: "すべて", selected: @filter.category_id } %>
   <%# present? は全部読んでから調べる（any? は、あるかを調べるだけの SQL が1回増える。#34） %>
   <% if @tags.present? %>
     <span>タグ</span>
     <% @tags.each do |tag| %>
       <span class="flex items-center gap-1">
-        <%= check_box_tag "tag_ids[]", tag.id, @tag_ids.include?(tag.id.to_s), id: "filter_tag_#{tag.id}" %><%= label_tag "filter_tag_#{tag.id}", tag.name %>
+        <%= check_box_tag "tag_ids[]", tag.id, @filter.tag_ids.include?(tag.id.to_s), id: "filter_tag_#{tag.id}" %><%= label_tag "filter_tag_#{tag.id}", tag.name %>
       </span>
     <% end %>
   <% end %>
   <%= f.submit "絞り込む", name: nil %>
-  <% if @filtering %>
+  <% if @filter.active? %>
     <%= link_to "絞り込みを解除", videos_path %>
   <% end %>
 <% end %>
 
 <%# blank? も同じ理由（empty? は SQL が1回増える。#34） %>
 <% if @videos.blank? %>
-  <% if @filtering %>
+  <% if @filter.active? %>
     <p>条件に一致する動画はありません。</p>
   <% else %>
     <p>まだ動画が登録されていません。上のフォームから YouTube の URL を登録してください。</p>
   <% end %>
 <% else %>
-  <% if @filtering %>
+  <% if @filter.active? %>
     <p>該当 <%= @videos.total_count %> 件</p>
   <% else %>
     <p>全 <%= @videos.total_count %> 件</p>
@@ -70,7 +64,7 @@
           <td>
             <div class="flex gap-2 whitespace-nowrap">
               <%= link_to "詳細", video_path(video), class: "btn" %>
-              <%= button_to "削除", video_path(video), method: :delete, class: "btn btn-danger", params: filter_params.merge(page: @page).compact, form: { data: { turbo_confirm: "動画「#{video.title}」を削除しますか？" } } %>
+              <%= button_to "削除", video_path(video), method: :delete, class: "btn btn-danger", params: list_params, form: { data: { turbo_confirm: "動画「#{video.title}」を削除しますか？" } } %>
             </div>
           </td>
           <td>

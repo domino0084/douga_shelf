@@ -5,13 +5,7 @@
 <% end %>
 
 <%= form_with model: @tag do |f| %>
-  <% if @tag.errors.any? %>
-    <ul class="errors">
-      <% @tag.errors.each do |error| %>
-        <li><%= error.message %></li>
-      <% end %>
-    </ul>
-  <% end %>
+  <%= render "shared/errors", record: @tag %>
 
   <%= f.label :name, "タグ名" %>
   <%= f.text_field :name, required: true, maxlength: 30, size: 30 %>

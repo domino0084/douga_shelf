@@ -1,0 +1,8 @@
+<%# 入力エラーの一覧。使い方：render "shared/errors", record: @video %>
+<% if record.errors.any? %>
+  <ul class="errors">
+    <% record.errors.each do |error| %>
+      <li><%= error.message %></li>
+    <% end %>
+  </ul>
+<% end %>

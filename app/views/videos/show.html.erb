@@ -19,13 +19,7 @@
 </div>
 
 <%= form_with model: @video do |f| %>
-  <% if @video.errors.any? %>
-    <ul class="errors">
-      <% @video.errors.each do |error| %>
-        <li><%= error.message %></li>
-      <% end %>
-    </ul>
-  <% end %>
+  <%= render "shared/errors", record: @video %>
 
   <div>
     <%= f.label :title, "タイトル" %><br>

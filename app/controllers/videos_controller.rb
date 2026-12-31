@@ -1,21 +1,19 @@
 class VideosController < ApplicationController
   before_action :set_video, only: %i[show update destroy]
-  helper_method :filter_params
+  helper_method :list_params
 
   def index
     @video = Video.new
     set_videos
-    set_categories
-    set_tags
+    set_choices
     return unless params[:page].present? && @videos.out_of_range?
 
     flash.keep # 最後のページの動画を全部削除したときも、移動先でお知らせを表示する（#67）
-    redirect_to videos_path(filter_params)
+    redirect_to videos_path(@filter.to_params)
   end
 
   def show
-    set_categories
-    set_tags
+    set_choices
   end
 
   def create
@@ -26,8 +24,7 @@ class VideosController < ApplicationController
       redirect_to videos_path, notice: oembed_fetched ? "動画を登録しました" : "動画を登録しました（動画の情報を取得できなかったため、タイトルは URL にしました）"
     else
       set_videos
-      set_categories
-      set_tags
+      set_choices
       render :index, status: :unprocessable_content
     end
   end
@@ -36,8 +33,7 @@ class VideosController < ApplicationController
     if @video.update(video_update_params)
       redirect_to video_path(@video), notice: "動画を更新しました"
     else
-      set_categories
-      set_tags
+      set_choices
       render :show, status: :unprocessable_content
     end
   end
@@ -46,7 +42,7 @@ class VideosController < ApplicationController
   def destroy
     set_filter
     @video.destroy!
-    redirect_to videos_path(filter_params.merge(page: @page).compact), notice: "動画を削除しました", status: :see_other
+    redirect_to videos_path(list_params), notice: "動画を削除しました", status: :see_other
   end
 
   private
@@ -59,31 +55,22 @@ class VideosController < ApplicationController
   # 一覧の動画（絞り込みの条件があれば絞り込む。他人のカテゴリ・タグの ID は0件になる）
   def set_videos
     set_filter
-    @videos = Current.user.videos.with_keyword(@keyword).with_category(@category_id).with_all_tags(@tag_ids).recent.includes(:category, :tags).page(params[:page])
+    @videos = @filter.apply(Current.user.videos).recent.includes(:category, :tags).page(params[:page])
   end
 
-  # 絞り込みの条件（URL のパラメーター）。形の違う値（配列のカテゴリなど）は取り除く
   def set_filter
-    filter = params.slice(:keyword, :category_id, :tag_ids, :page).permit(:keyword, :category_id, :page, tag_ids: [])
-    @keyword = filter[:keyword].to_s.squish.presence
-    @category_id = filter[:category_id].presence
-    @tag_ids = Array(filter[:tag_ids]).compact_blank
-    @page = filter[:page].presence
-    @filtering = @keyword.present? || @category_id.present? || @tag_ids.any?
+    @filter = VideoFilter.new(params)
   end
 
-  # 一覧の URL に付ける絞り込みの条件（指定のないものは除く）
-  def filter_params
-    { keyword: @keyword, category_id: @category_id, tag_ids: @tag_ids.presence }.compact
+  # 今の一覧に戻るための、絞り込みの条件とページ
+  def list_params
+    page = params.slice(:page).permit(:page)[:page].presence
+    @filter.to_params.merge(page: page).compact
   end
 
-  # カテゴリの選択肢（詳細画面と、一覧の絞り込み。自分のカテゴリだけを作成順で）
-  def set_categories
+  # カテゴリとタグの選択肢（詳細画面と、一覧の絞り込み。自分のものだけを作成順で）
+  def set_choices
     @categories = Current.user.categories.oldest_first
-  end
-
-  # タグの選択肢（詳細画面と、一覧の絞り込み。自分のタグだけを作成順で）
-  def set_tags
     @tags = Current.user.tags.oldest_first
   end
 

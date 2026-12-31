@@ -52,7 +52,5 @@ class YoutubeUrl
 
   def query_value(uri, key)
     URI.decode_www_form(uri.query.to_s).assoc(key)&.last
-  rescue ArgumentError
-    nil
   end
 end

@@ -3,13 +3,7 @@
 <p>現在の名前：<%= @category.name_in_database %></p>
 
 <%= form_with model: @category do |f| %>
-  <% if @category.errors.any? %>
-    <ul class="errors">
-      <% @category.errors.each do |error| %>
-        <li><%= error.message %></li>
-      <% end %>
-    </ul>
-  <% end %>
+  <%= render "shared/errors", record: @category %>
 
   <%= f.label :name, "カテゴリ名" %>
   <%= f.text_field :name, required: true, maxlength: 50, size: 30 %>

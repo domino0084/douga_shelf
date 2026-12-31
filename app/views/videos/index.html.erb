@@ -5,13 +5,7 @@
 <% end %>
 
 <%= form_with model: @video, url: videos_path do |f| %>
-  <% if @video.errors.any? %>
-    <ul class="errors">
-      <% @video.errors.each do |error| %>
-        <li><%= error.message %></li>
-      <% end %>
-    </ul>
-  <% end %>
+  <%= render "shared/errors", record: @video %>
 
   <%= f.label :url, "YouTube の URL" %>
   <%= f.url_field :url, required: true, placeholder: "https://www.youtube.com/watch?v=...", size: 50 %>

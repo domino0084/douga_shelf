@@ -103,6 +103,7 @@ RSpec.describe "Videos", type: :request do
         create_videos(21)
         get videos_path
         expect(response.body).to include('href="/videos?page=2"')
+        expect(response.body).to include("次へ ›", "最後 »")
       end
 
       it "20件のとき、ページ切り替えのリンクを表示しない" do

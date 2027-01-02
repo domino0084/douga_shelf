@@ -40,6 +40,9 @@ gem "image_processing", "~> 2.3"
 # Paginate the video list [https://github.com/kaminari/kaminari]
 gem "kaminari"
 
+# Japanese translations for Rails messages [https://github.com/svenfuchs/rails-i18n]
+gem "rails-i18n"
+
 # Use Tailwind CSS [https://github.com/rails/tailwindcss-rails]
 gem "tailwindcss-rails"
 

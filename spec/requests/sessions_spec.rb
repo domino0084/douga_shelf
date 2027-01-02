@@ -7,6 +7,7 @@ RSpec.describe "Sessions", type: :request do
     it "ログイン画面を表示できる" do
       get new_session_path
       expect(response).to have_http_status(:ok)
+      expect(response.body).to include("<h1>ログイン</h1>", "新規登録はこちら")
     end
   end
 
@@ -33,7 +34,7 @@ RSpec.describe "Sessions", type: :request do
       it "エラーを表示し、ログインしていないままになる" do
         post session_path, params: { email_address: user.email_address, password: "wrong_password" }
         follow_redirect!
-        expect(response.body).to include("Try another email address or password.")
+        expect(response.body).to include("メールアドレスまたはパスワードが正しくありません")
 
         get videos_path
         expect(response).to redirect_to(new_session_path)

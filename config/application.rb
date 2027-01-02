@@ -22,6 +22,7 @@ module DougaShelf
     # in config/environments, which are processed later.
     #
     config.time_zone = "Tokyo"
+    config.i18n.default_locale = :ja
     # config.eager_load_paths << Rails.root.join("extras")
 
     # Use RSpec for generated tests, and skip spec types we don't use

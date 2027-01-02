@@ -32,7 +32,7 @@ RSpec.describe "Users", type: :request do
       it "ユーザーは増えず、エラーを表示する" do
         expect { post users_path, params: valid_params }.not_to change(User, :count)
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.body).to include("Email address has already been taken")
+        expect(response.body).to include("メールアドレスはすでに登録されています")
       end
     end
 
@@ -41,7 +41,7 @@ RSpec.describe "Users", type: :request do
         params = { user: { email_address: "new@example.com", password: "short", password_confirmation: "short" } }
         expect { post users_path, params: params }.not_to change(User, :count)
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.body).to include("Password is too short")
+        expect(response.body).to include("パスワードは8文字以上で入力してください")
       end
     end
 
@@ -50,7 +50,7 @@ RSpec.describe "Users", type: :request do
         params = { user: { email_address: "new@example.com", password: "password", password_confirmation: "different" } }
         expect { post users_path, params: params }.not_to change(User, :count)
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.parsed_body.at_css(".errors").text).to include("Password confirmation doesn't match Password")
+        expect(response.parsed_body.at_css(".errors").text).to include("パスワード（確認）とパスワードの入力が一致しません")
       end
     end
   end

@@ -1,0 +1,22 @@
+# rails-i18n に入っていない文言と、言い方を変えたい文言だけを書く（#95）
+ja:
+  activerecord:
+    attributes:
+      user:
+        email_address: メールアドレス
+        password: パスワード
+        password_confirmation: パスワード（確認）
+    errors:
+      models:
+        user:
+          attributes:
+            email_address:
+              invalid: は正しい形式で入力してください
+              taken: はすでに登録されています
+  views:
+    pagination:
+      first: "« 最初"
+      previous: "‹ 前へ"
+      next: "次へ ›"
+      last: "最後 »"
+      truncate: "…"

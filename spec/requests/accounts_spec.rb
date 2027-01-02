@@ -60,14 +60,14 @@ RSpec.describe "Accounts", type: :request do
         create(:user, email_address: "taken@example.com")
         update_email("taken@example.com")
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.body).to include("has already been taken")
+        expect(response.body).to include("メールアドレスはすでに登録されています")
         expect(user.reload.email_address).to eq("old@example.com")
       end
 
       it "形式が正しくないと422になり、変更されない" do
         update_email("abc")
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.body).to include("is invalid")
+        expect(response.body).to include("メールアドレスは正しい形式で入力してください")
         expect(user.reload.email_address).to eq("old@example.com")
       end
     end

@@ -8,7 +8,7 @@ RSpec.describe "動画の整理", type: :system do
     visit new_session_path
     fill_in "email_address", with: user.email_address
     fill_in "password", with: "password"
-    click_button "Sign in"
+    click_button "ログイン"
     expect(page).to have_css("h1", text: "動画一覧")
   end
 
